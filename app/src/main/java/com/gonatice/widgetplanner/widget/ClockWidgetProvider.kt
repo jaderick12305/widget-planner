@@ -13,6 +13,7 @@ import com.gonatice.widgetplanner.data.ClockSettings
 import com.gonatice.widgetplanner.data.ClockSizing
 import com.gonatice.widgetplanner.data.ClockStore
 import com.gonatice.widgetplanner.data.ColorUtil
+import com.gonatice.widgetplanner.data.LookPainter
 
 /**
  * Clock widget. Time and date are TextClock views, so the launcher keeps them live
@@ -64,14 +65,13 @@ class ClockWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.clock_ampm, s.textColor)
 
             views.setViewVisibility(R.id.clock_date, if (m.showDate) View.VISIBLE else View.GONE)
-            views.setCharSequence(R.id.clock_date, "setFormat12Hour", ClockSizing.DATE_PATTERN)
-            views.setCharSequence(R.id.clock_date, "setFormat24Hour", ClockSizing.DATE_PATTERN)
+            views.setCharSequence(R.id.clock_date, "setFormat12Hour", m.datePattern)
+            views.setCharSequence(R.id.clock_date, "setFormat24Hour", m.datePattern)
             views.setTextViewTextSize(R.id.clock_date, TypedValue.COMPLEX_UNIT_DIP, m.dateDp)
-            views.setTextColor(R.id.clock_date, s.textColor)
+            views.setTextColor(R.id.clock_date, ColorUtil.withAlpha(s.textColor, 0.85f))
 
-            // Background: white rounded shape tinted to the chosen colour, then faded.
-            views.setInt(R.id.clock_bg, "setColorFilter", ColorUtil.opaque(s.bgColor))
-            views.setInt(R.id.clock_bg, "setImageAlpha", (s.bgAlpha.coerceIn(0f, 1f) * 255).toInt())
+            // Glass / smoked glass / solid colour background.
+            LookPainter.card(views, R.id.clock_bg, s.look, s.bgColor, s.bgAlpha)
 
             views.setOnClickPendingIntent(
                 R.id.clock_root,

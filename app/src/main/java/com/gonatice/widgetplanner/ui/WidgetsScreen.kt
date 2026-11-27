@@ -80,7 +80,10 @@ import com.gonatice.widgetplanner.data.WeatherRepository
 import com.gonatice.widgetplanner.data.WeatherSettings
 import com.gonatice.widgetplanner.music.MusicControl
 import com.gonatice.widgetplanner.music.MusicSettings
+import com.gonatice.widgetplanner.music.MusicBackground
 import com.gonatice.widgetplanner.music.MusicSource
+import com.gonatice.widgetplanner.data.WidgetLook
+import com.gonatice.widgetplanner.widget.WidgetRefresher
 import com.gonatice.widgetplanner.ui.components.ColorPicker
 import com.gonatice.widgetplanner.ui.components.LabeledSlider
 import com.gonatice.widgetplanner.ui.components.SectionCard
@@ -103,7 +106,9 @@ private fun blurb(kind: WidgetKind) = when (kind) {
 
 @Composable
 fun WidgetsScreen(twoColumns: Boolean, navigate: (String) -> Unit) {
+    val context = LocalContext.current
     var showHelp by rememberSaveable { mutableStateOf(false) }
+    var look by remember { mutableStateOf(WidgetLook.global(context)) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (twoColumns) 2 else 1),
         contentPadding = PaddingValues(16.dp),
@@ -112,18 +117,41 @@ fun WidgetsScreen(twoColumns: Boolean, navigate: (String) -> Unit) {
         modifier = Modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Widgets", style = MaterialTheme.typography.headlineMedium)
+                LookPicker(look) { l ->
+                    look = l
+                    WidgetLook.setGlobal(context, l)
+                    WidgetRefresher.refreshAll(context)
+                }
                 TextButton(onClick = { showHelp = true }) { Text("How to add widgets from the launcher") }
             }
         }
         WidgetKind.values().forEach { kind ->
-            item {
+            item(key = "${kind.name}-${look.name}") {
                 WidgetCard(kind, onCustomize = { navigate("widget/${kind.name}") }, onHelp = { showHelp = true })
             }
         }
     }
     if (showHelp) LauncherHelpDialog { showHelp = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun LookPicker(look: WidgetLook, onPick: (WidgetLook) -> Unit) {
+    Column {
+        Text("Widget look", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WidgetLook.values().forEach { l ->
+                androidx.compose.material3.FilterChip(selected = look == l, onClick = { onPick(l) }, label = { Text(l.label) })
+            }
+        }
+        Text(
+            "Applies to the planner, Gmail and search widgets (and weather when Sky is off). Clocks and music have their own style.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -137,7 +165,7 @@ private fun WidgetCard(kind: WidgetKind, onCustomize: () -> Unit, onHelp: () -> 
                 if (placed > 0) Text("$placed on home screen", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             Text(blurb(kind), style = MaterialTheme.typography.bodyMedium)
-            WallpaperBox(Modifier.fillMaxWidth().height(170.dp)) { WidgetPreview(kind) }
+            WallpaperBox(Modifier.fillMaxWidth().height(210.dp)) { WidgetPreview(kind) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onCustomize) { Text(if (kind == WidgetKind.GMAIL || kind == WidgetKind.SEARCH || kind == WidgetKind.PLANNER) "Details" else "Customize") }
                 PinButton(kind, onHelp)
@@ -192,75 +220,17 @@ fun LauncherHelpDialog(onDismiss: () -> Unit) {
 @Composable
 fun WidgetPreview(kind: WidgetKind) {
     val context = LocalContext.current
+    val look = WidgetLook.global(context)
     when (kind) {
         WidgetKind.CLOCK -> ClockPreview(ClockStore.pending(context) ?: ClockSettings(), 220f, 120f)
-        WidgetKind.PLANNER -> PlannerPreview()
+        WidgetKind.PLANNER -> PlannerWidgetPreview(look)
         WidgetKind.MUSIC -> {
             val np by MusicControl.state.collectAsStateWithLifecycle()
-            Box(Modifier.widthIn(max = 380.dp)) { NowPlayingRow(np, MusicSettings.load(context), interactive = false) }
+            MusicCard(np, MusicSettings.load(context), interactive = false)
         }
-        WidgetKind.GMAIL -> PillRow(listOf("✉  Open Inbox", "✎  Compose Email"))
-        WidgetKind.WEATHER -> WeatherPreview()
-        WidgetKind.SEARCH -> PillRow(listOf("🔍  Search Google", "✦  Ask Claude"))
-    }
-}
-
-@Composable
-private fun PillRow(labels: List<String>) {
-    Row(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xE61C1F26)).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        labels.forEach {
-            Box(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text(it, color = Color.White, fontWeight = FontWeight.Medium)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlannerPreview() {
-    val context = LocalContext.current
-    val repo = PlannerRepository.get(context)
-    val events by repo.events.collectAsStateWithLifecycle()
-    val use24h by repo.use24h.collectAsStateWithLifecycle()
-    val items = upcomingToday(events).take(3)
-    Column(
-        Modifier.widthIn(min = 220.dp, max = 320.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xE61C1F26)).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text("Today", color = Color.White, fontWeight = FontWeight.Medium)
-        if (items.isEmpty()) Text("No more events today", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
-        items.forEach { o ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(4.dp).height(24.dp).background(Color(o.event.color)))
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(o.event.title, color = Color.White, fontSize = 14.sp, maxLines = 1)
-                    Text(Schedule.formatMinute(o.event.startMinute, use24h), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeatherPreview() {
-    val context = LocalContext.current
-    val status by WeatherRepository.status.collectAsStateWithLifecycle()
-    val s = WeatherRepository.settings(context)
-    val f = status.forecast
-    Column(Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xE61C1F26)).padding(14.dp)) {
-        Text(f?.place ?: s.city?.name ?: "Tap to set a city", color = Color.White, fontWeight = FontWeight.Medium)
-        if (f != null) {
-            val (desc, icon) = WeatherCodes.describe(f.code)
-            Text("$icon ${WeatherCodes.temp(f.tempC, s.fahrenheit)}", color = Color.White, fontSize = 32.sp)
-            Text(desc, color = Color.White, fontSize = 13.sp)
-            Text("H ${WeatherCodes.temp(f.highC, s.fahrenheit)} · L ${WeatherCodes.temp(f.lowC, s.fahrenheit)}", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-        } else {
-            Text("--", color = Color.White, fontSize = 32.sp)
-        }
+        WidgetKind.GMAIL -> GmailWidgetPreview(look)
+        WidgetKind.WEATHER -> WeatherWidgetPreview(look)
+        WidgetKind.SEARCH -> SearchWidgetPreview(look)
     }
 }
 
@@ -291,12 +261,12 @@ fun WidgetDetailScreen(kindName: String, navigate: (String) -> Unit) {
         WidgetKind.MUSIC -> MusicSettingsScreen(back) { showHelp = true }
         WidgetKind.WEATHER -> WeatherSettingsScreen(back) { showHelp = true }
         else -> DetailScaffold(kind.title, back) {
-            SectionCard("Preview") { WallpaperBox(Modifier.fillMaxWidth().height(180.dp)) { WidgetPreview(kind) } }
+            SectionCard("Preview") { WallpaperBox(Modifier.fillMaxWidth().height(210.dp)) { WidgetPreview(kind) } }
             SectionCard("About") {
                 Text(blurb(kind))
                 when (kind) {
                     WidgetKind.GMAIL -> Text("Open Inbox launches Gmail; if Gmail isn't installed it opens your email app or mail.google.com. Compose opens a new Gmail message (or any email app, or the Gmail website).")
-                    WidgetKind.SEARCH -> Text("Both buttons open a small search box. Google searches in the Google app when installed, otherwise the browser. Claude opens claude.ai with your question; leave it empty to just open the Claude app.")
+                    WidgetKind.SEARCH -> Text("Tap the switch on the right of the widget to flip between Google and Claude (each search widget remembers its own choice). Tap the bar to type: Google searches in the Google app or browser; Claude opens claude.ai with your question, or just the Claude app when the box is empty.")
                     WidgetKind.PLANNER -> Text("Shows events that haven't finished yet today, refreshed whenever you edit the planner and at least every 30 minutes.")
                     else -> {}
                 }
@@ -400,6 +370,7 @@ private fun OnResume(block: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun MusicSettingsScreen(onBack: () -> Unit, onHelp: () -> Unit) {
     val context = LocalContext.current
@@ -436,7 +407,21 @@ private fun MusicSettingsScreen(onBack: () -> Unit, onHelp: () -> Unit) {
                 context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { Text(if (access) "Manage access" else "Open Notification access settings") }
         }
-        SectionCard("Preview") { WallpaperBox(Modifier.fillMaxWidth()) { NowPlayingRow(np, s, interactive = true) } }
+        SectionCard("Preview") {
+            WallpaperBox(Modifier.fillMaxWidth()) {
+                MusicCard(np, s, interactive = true, onToggleSource = {
+                    update(s.copy(source = if (s.source == MusicSource.SPOTIFY) MusicSource.YT_MUSIC else MusicSource.SPOTIFY))
+                })
+            }
+        }
+        SectionCard("Background") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MusicBackground.values().forEach { b ->
+                    androidx.compose.material3.FilterChip(selected = s.background == b, onClick = { update(s.copy(background = b)) }, label = { Text(b.label) })
+                }
+            }
+            Text("\"From album art\" colours the card from the current cover, like Spotify's widget.", style = MaterialTheme.typography.bodySmall)
+        }
         SectionCard("Player") {
             MusicSource.values().forEach { src ->
                 Row(Modifier.fillMaxWidth().clickable { update(s.copy(source = src)) }, verticalAlignment = Alignment.CenterVertically) {
@@ -461,11 +446,15 @@ private fun MusicSettingsScreen(onBack: () -> Unit, onHelp: () -> Unit) {
             SwitchRow("Open-app button", s.showOpen, { update(s.copy(showOpen = it)) })
         }
         SectionCard("Colours") {
-            ColorPicker("Background", s.bgColor, { update(s.copy(bgColor = it)) })
-            LabeledSlider("Background opacity", s.bgAlpha, 0f..1f, "${(s.bgAlpha * 100).toInt()}%", { update(s.copy(bgAlpha = (it * 20).toInt() / 20f)) })
+            ColorPicker(
+                if (s.background == MusicBackground.ART) "Fallback colour (no album art)" else "Background",
+                s.bgColor, { update(s.copy(bgColor = it)) },
+            )
+            if (s.background != MusicBackground.ART) {
+                LabeledSlider("Opacity", s.bgAlpha, 0f..1f, "${(s.bgAlpha * 100).toInt()}%", { update(s.copy(bgAlpha = (it * 20).toInt() / 20f)) })
+            }
             ColorPicker("Text", s.textColor, { update(s.copy(textColor = it)) })
-            ColorPicker("Buttons", s.buttonColor, { update(s.copy(buttonColor = it)) })
-            Text("Button colours apply on Android 12 and newer.", style = MaterialTheme.typography.bodySmall)
+            ColorPicker("Play button", s.buttonColor, { update(s.copy(buttonColor = it)) })
         }
         PinButton(WidgetKind.MUSIC, onHelp)
     }
@@ -494,10 +483,18 @@ private fun WeatherSettingsScreen(onBack: () -> Unit, onHelp: () -> Unit) {
         if (granted) save(s.copy(useDeviceLocation = true))
         else error = "Location permission denied. You can still pick a city manually."
     }
+    var bgGranted by remember { mutableStateOf(WeatherRepository.hasBackgroundLocation(context)) }
+    val bgPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        bgGranted = granted || WeatherRepository.hasBackgroundLocation(context)
+    }
+    OnResume { bgGranted = WeatherRepository.hasBackgroundLocation(context) }
 
     DetailScaffold("Weather widget", onBack) {
-        SectionCard("Preview") { WallpaperBox(Modifier.fillMaxWidth().height(170.dp)) { WeatherPreview() } }
-        SectionCard("City") {
+        SectionCard("Preview") { WallpaperBox(Modifier.fillMaxWidth().height(210.dp)) { WeatherWidgetPreview(WidgetLook.global(context)) } }
+        SectionCard("Style") {
+            SwitchRow("Sky background (changes with the weather)", s.sky, { save(s.copy(sky = it)) })
+        }
+        SectionCard("City (used when location is off)") {
             Text("Current: ${s.city?.label ?: "none"}")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -525,12 +522,26 @@ private fun WeatherSettingsScreen(onBack: () -> Unit, onHelp: () -> Unit) {
             if (busy) CircularProgressIndicator(Modifier.size(24.dp))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-        SectionCard("Device location (optional)") {
-            Text("Uses approximate location when allowed. If it's off or denied, the city above is used.")
+        SectionCard("📍 Location") {
+            Text("The widget follows where you are and shows a pin. If location is off or denied, the city below is used.")
             SwitchRow("Use my location", s.useDeviceLocation, { on ->
                 if (on && !WeatherRepository.hasLocationPermission(context)) permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 else save(s.copy(useDeviceLocation = on))
             })
+            if (s.useDeviceLocation && !WeatherRepository.hasLocationPermission(context)) {
+                Button(onClick = { permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }) { Text("Allow location") }
+            }
+            if (s.useDeviceLocation && WeatherRepository.hasLocationPermission(context) && !bgGranted &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+            ) {
+                Text(
+                    "Location updates whenever you open the app. For hourly updates in the background too, choose \"Allow all the time\".",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedButton(onClick = { bgPermission.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }) {
+                    Text("Allow all the time")
+                }
+            }
         }
         SectionCard("Units") {
             SingleChoiceSegmentedButtonRow {

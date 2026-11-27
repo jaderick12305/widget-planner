@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Glass" look. Android widgets can't blur the wallpaper, so the frosted feel comes from a
+     translucent diagonal sheen, a soft top highlight and a hairline light edge. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_corner" />
+            <gradient android:angle="315" android:startColor="#4DFFFFFF" android:centerColor="#26FFFFFF" android:endColor="#14FFFFFF" />
+        </shape>
+    </item>
+    <item android:bottom="40dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_corner" />
+            <gradient android:angle="270" android:startColor="#29FFFFFF" android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_corner" />
+            <stroke android:width="1dp" android:color="#59FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

@@ -8,7 +8,9 @@ import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import com.gonatice.widgetplanner.R
+import com.gonatice.widgetplanner.data.LookPainter
 import com.gonatice.widgetplanner.data.PlannerRepository
+import com.gonatice.widgetplanner.data.WidgetLook
 import com.gonatice.widgetplanner.data.Schedule
 import java.time.LocalDate
 import java.time.LocalTime
@@ -65,10 +67,13 @@ class PlannerWidgetProvider : AppWidgetProvider() {
             val upcoming = Schedule.occurrencesOn(repo.events.value, today).filter { it.endOnDay > nowMinute }
 
             val views = RemoteViews(context.packageName, R.layout.widget_planner)
-            views.setTextViewText(R.id.planner_date, today.format(DateTimeFormatter.ofPattern("EEE d MMM")))
+            LookPainter.card(views, R.id.planner_bg, WidgetLook.global(context), 0xFF1C1F26.toInt(), 0.75f)
+            views.setTextViewText(R.id.planner_weekday, today.format(DateTimeFormatter.ofPattern("EEEE")).uppercase())
+            views.setTextViewText(R.id.planner_day, today.dayOfMonth.toString())
+            views.setTextViewText(R.id.planner_date, today.format(DateTimeFormatter.ofPattern("MMMM")))
 
-            // ~40dp header + ~40dp per row.
-            val maxRows = ((size.height - 44f) / 40f).toInt().coerceIn(1, rowIds.size)
+            // ~64dp header + ~46dp per row.
+            val maxRows = ((size.height - 70f) / 46f).toInt().coerceIn(1, rowIds.size)
             views.setViewVisibility(R.id.planner_empty, if (upcoming.isEmpty()) View.VISIBLE else View.GONE)
             for (i in rowIds.indices) {
                 val o = upcoming.getOrNull(i)
@@ -86,7 +91,7 @@ class PlannerWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(timeIds[i], "$start – $end$suffix$live")
             }
             val hidden = upcoming.size - maxRows
-            views.setTextViewText(R.id.planner_title, if (hidden > 0) "Today  +$hidden more" else context.getString(R.string.today))
+            views.setTextViewText(R.id.planner_title, if (hidden > 0) "+$hidden more" else "")
             views.setOnClickPendingIntent(R.id.planner_root, WidgetIntents.openApp(context, "planner", 2000))
             return views
         }

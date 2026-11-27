@@ -26,12 +26,16 @@ enum class MusicSource(val label: String, val packageName: String?) {
     ANY("Whichever player is active", null),
 }
 
+/** How the music card is painted. ART = colour taken from the album art (Spotify-style). */
+enum class MusicBackground(val label: String) { ART("From album art"), GLASS("Glass"), SMOKED("Smoked glass"), SOLID("Solid colour") }
+
 data class MusicSettings(
-    val source: MusicSource = MusicSource.ANY,
-    val bgColor: Int = 0xFF1C1F26.toInt(),
-    val bgAlpha: Float = 0.85f,
+    val source: MusicSource = MusicSource.SPOTIFY,
+    val background: MusicBackground = MusicBackground.ART,
+    val bgColor: Int = 0xFF1E3264.toInt(),
+    val bgAlpha: Float = 1f,
     val textColor: Int = 0xFFFFFFFF.toInt(),
-    val buttonColor: Int = 0xFF3D5AFE.toInt(),
+    val buttonColor: Int = 0xFFFFFFFF.toInt(),
     val showArt: Boolean = true,
     val showPrev: Boolean = true,
     val showPlay: Boolean = true,
@@ -39,7 +43,7 @@ data class MusicSettings(
     val showOpen: Boolean = true,
 ) {
     fun toJson(): String = JSONObject()
-        .put("source", source.name).put("bg", bgColor).put("alpha", bgAlpha.toDouble())
+        .put("source", source.name).put("bgMode", background.name).put("bg", bgColor).put("alpha", bgAlpha.toDouble())
         .put("text", textColor).put("btn", buttonColor).put("art", showArt)
         .put("prev", showPrev).put("play", showPlay).put("next", showNext).put("open", showOpen)
         .toString()
@@ -51,11 +55,12 @@ data class MusicSettings(
             Prefs.get(context).getString(KEY, null)?.let {
                 val o = JSONObject(it)
                 MusicSettings(
-                    source = runCatching { MusicSource.valueOf(o.optString("source")) }.getOrDefault(MusicSource.ANY),
-                    bgColor = o.optInt("bg", 0xFF1C1F26.toInt()),
-                    bgAlpha = o.optDouble("alpha", 0.85).toFloat(),
+                    source = runCatching { MusicSource.valueOf(o.optString("source")) }.getOrDefault(MusicSource.SPOTIFY),
+                    background = runCatching { MusicBackground.valueOf(o.optString("bgMode")) }.getOrDefault(MusicBackground.ART),
+                    bgColor = o.optInt("bg", 0xFF1E3264.toInt()),
+                    bgAlpha = o.optDouble("alpha", 1.0).toFloat(),
                     textColor = o.optInt("text", 0xFFFFFFFF.toInt()),
-                    buttonColor = o.optInt("btn", 0xFF3D5AFE.toInt()),
+                    buttonColor = o.optInt("btn", 0xFFFFFFFF.toInt()),
                     showArt = o.optBoolean("art", true),
                     showPrev = o.optBoolean("prev", true),
                     showPlay = o.optBoolean("play", true),
@@ -180,6 +185,14 @@ object MusicControl {
         return true
     }
 
+    /** Widget switch: flips between Spotify and YouTube Music. */
+    fun toggleSource(context: Context) {
+        val s = MusicSettings.load(context)
+        val next = if (s.source == MusicSource.SPOTIFY) MusicSource.YT_MUSIC else MusicSource.SPOTIFY
+        MusicSettings.save(context, s.copy(source = next))
+    }
+
+    const val ACTION_TOGGLE_SOURCE = "com.gonatice.widgetplanner.music.TOGGLE_SOURCE"
     const val ACTION_PREV = "com.gonatice.widgetplanner.music.PREV"
     const val ACTION_NEXT = "com.gonatice.widgetplanner.music.NEXT"
     const val ACTION_PLAY_PAUSE = "com.gonatice.widgetplanner.music.PLAY_PAUSE"
@@ -239,7 +252,9 @@ class MediaListenerService : NotificationListenerService() {
 /** Widget button target for previous / play-pause / next. */
 class MusicActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        MusicControl.send(context, intent.action ?: return)
+        val action = intent.action ?: return
+        if (action == MusicControl.ACTION_TOGGLE_SOURCE) MusicControl.toggleSource(context)
+        else MusicControl.send(context, action)
         MusicControl.refresh(context)
     }
 }

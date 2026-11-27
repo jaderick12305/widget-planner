@@ -10,6 +10,8 @@ class WidgetPlannerApp : Application() {
         PlannerRepository.get(this)
         WeatherRepository.init(this)
         val s = WeatherRepository.settings(this)
-        if (s.city != null || s.useDeviceLocation) WeatherRepository.schedule(this)
+        if (s.city != null || (s.useDeviceLocation && WeatherRepository.hasLocationPermission(this))) {
+            WeatherRepository.schedule(this)
+        }
     }
 }

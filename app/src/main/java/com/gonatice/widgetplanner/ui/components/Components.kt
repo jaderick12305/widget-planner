@@ -160,3 +160,42 @@ fun WallpaperBox(modifier: Modifier = Modifier, content: @Composable () -> Unit)
 
 @Composable
 fun HSpacer(w: Int) = Spacer(Modifier.width(w.dp))
+
+/** Compose twin of the widget backgrounds (glass_bg / glass_smoked / solid) for previews. */
+@Composable
+fun GlassCard(
+    look: com.gonatice.widgetplanner.data.WidgetLook,
+    modifier: Modifier = Modifier,
+    solidColor: Int = 0xFF1C1F26.toInt(),
+    alpha: Float = 0.7f,
+    corner: androidx.compose.ui.unit.Dp = 26.dp,
+    content: @Composable () -> Unit,
+) {
+    val shape = RoundedCornerShape(corner)
+    val a = if (look == com.gonatice.widgetplanner.data.WidgetLook.SOLID) alpha else 0.35f + alpha * 0.65f
+    val brush = when (look) {
+        com.gonatice.widgetplanner.data.WidgetLook.GLASS -> androidx.compose.ui.graphics.Brush.linearGradient(
+            listOf(Color.White.copy(alpha = 0.30f * a), Color.White.copy(alpha = 0.15f * a), Color.White.copy(alpha = 0.08f * a))
+        )
+        com.gonatice.widgetplanner.data.WidgetLook.SMOKED -> androidx.compose.ui.graphics.Brush.linearGradient(
+            listOf(Color(0xFF202430).copy(alpha = 0.65f * a), Color(0xFF0E1016).copy(alpha = 0.55f * a))
+        )
+        com.gonatice.widgetplanner.data.WidgetLook.SOLID -> androidx.compose.ui.graphics.SolidColor(Color(ColorUtil.withAlpha(solidColor, a)))
+    }
+    val edge = when (look) {
+        com.gonatice.widgetplanner.data.WidgetLook.GLASS -> Color.White.copy(alpha = 0.35f)
+        com.gonatice.widgetplanner.data.WidgetLook.SMOKED -> Color.White.copy(alpha = 0.2f)
+        com.gonatice.widgetplanner.data.WidgetLook.SOLID -> Color.Transparent
+    }
+    Box(
+        modifier.clip(shape).background(brush).border(1.dp, edge, shape),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** Shadow used on widget text so it reads on any wallpaper. */
+val WidgetTextShadow = androidx.compose.ui.graphics.Shadow(
+    color = Color.Black.copy(alpha = 0.3f),
+    offset = androidx.compose.ui.geometry.Offset(0f, 2f),
+    blurRadius = 10f,
+)

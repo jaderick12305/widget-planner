@@ -12,16 +12,17 @@ import org.json.JSONObject
  */
 data class ClockSettings(
     val font: String = "sans",
-    val weight: String = "regular",
+    val weight: String = "light",
+    val look: WidgetLook = WidgetLook.GLASS,
     val textScale: Float = 1f,
     val textColor: Int = 0xFFFFFFFF.toInt(),
     val bgColor: Int = 0xFF1C1F26.toInt(),
-    val bgAlpha: Float = 0.6f,
+    val bgAlpha: Float = 0.7f,
     val use24h: Boolean = false,
     val showDate: Boolean = true,
 ) {
     fun toJson(): String = JSONObject()
-        .put("font", font).put("weight", weight).put("scale", textScale.toDouble())
+        .put("font", font).put("weight", weight).put("look", look.name).put("scale", textScale.toDouble())
         .put("text", textColor).put("bg", bgColor).put("alpha", bgAlpha.toDouble())
         .put("h24", use24h).put("date", showDate)
         .toString()
@@ -34,11 +35,12 @@ data class ClockSettings(
                 val o = JSONObject(it)
                 ClockSettings(
                     font = o.optString("font", "sans"),
-                    weight = o.optString("weight", "regular"),
+                    weight = o.optString("weight", "light"),
+                    look = WidgetLook.of(o.optString("look", WidgetLook.GLASS.name)),
                     textScale = o.optDouble("scale", 1.0).toFloat(),
                     textColor = o.optInt("text", 0xFFFFFFFF.toInt()),
                     bgColor = o.optInt("bg", 0xFF1C1F26.toInt()),
-                    bgAlpha = o.optDouble("alpha", 0.6).toFloat(),
+                    bgAlpha = o.optDouble("alpha", 0.7).toFloat(),
                     use24h = o.optBoolean("h24", false),
                     showDate = o.optBoolean("date", true),
                 )
@@ -127,7 +129,14 @@ object ClockFonts {
 }
 
 /** Text sizes (in dp) for a clock of a given size. Shared by the widget and the in-app preview. */
-data class ClockMetrics(val timeDp: Float, val ampmDp: Float, val dateDp: Float, val showDate: Boolean, val showAmPm: Boolean)
+data class ClockMetrics(
+    val timeDp: Float,
+    val ampmDp: Float,
+    val dateDp: Float,
+    val showDate: Boolean,
+    val showAmPm: Boolean,
+    val datePattern: String,
+)
 
 object ClockSizing {
     fun compute(s: ClockSettings, widthDp: Float, heightDp: Float): ClockMetrics {
@@ -141,12 +150,18 @@ object ClockSizing {
         val byWidth = w / (glyphs * font.widthFactor)
         val byHeight = h * (if (showDate) 0.62f else 0.82f)
         val time = (minOf(byWidth, byHeight) * s.textScale).coerceIn(12f, 220f)
-        val date = (time * 0.26f).coerceIn(9f, 42f)
-        return ClockMetrics(time, (time * 0.32f).coerceAtLeast(8f), date, showDate, showAmPm)
+        val date = (time * 0.24f).coerceIn(10f, 34f)
+        // Long date ("Friday, 27 November") when it fits, short ("Fri, 27 Nov") otherwise.
+        val longFits = widthDp - 16f >= date * 0.55f * 20f
+        return ClockMetrics(
+            time, (time * 0.3f).coerceAtLeast(8f), date, showDate, showAmPm,
+            if (longFits) LONG_DATE else DATE_PATTERN,
+        )
     }
 
     fun timePattern(s: ClockSettings) = if (s.use24h) "HH:mm" else "h:mm"
     const val DATE_PATTERN = "EEE, d MMM"
+    const val LONG_DATE = "EEEE, d MMMM"
 }
 
 /** Stores one [ClockSettings] per placed widget, plus a pending copy for in-app pin requests. */

@@ -44,11 +44,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.gonatice.widgetplanner.data.ClockFonts
 import com.gonatice.widgetplanner.data.ClockSettings
 import com.gonatice.widgetplanner.data.ClockSizing
-import com.gonatice.widgetplanner.data.ColorUtil
+import com.gonatice.widgetplanner.data.WidgetLook
 import com.gonatice.widgetplanner.ui.components.ColorPicker
+import com.gonatice.widgetplanner.ui.components.GlassCard
+import com.gonatice.widgetplanner.ui.components.WidgetTextShadow
 import com.gonatice.widgetplanner.ui.components.LabeledSlider
 import com.gonatice.widgetplanner.ui.components.SectionCard
 import com.gonatice.widgetplanner.ui.components.SwitchRow
@@ -166,27 +169,34 @@ fun ClockPreview(settings: ClockSettings, widthDp: Float, heightDp: Float) {
             color = color,
         )
     }
-    Box(
-        Modifier
-            .size(widthDp.dp, heightDp.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(ColorUtil.withAlpha(settings.bgColor, settings.bgAlpha))),
-        contentAlignment = Alignment.Center,
+    GlassCard(
+        look = settings.look,
+        solidColor = settings.bgColor,
+        alpha = settings.bgAlpha,
+        modifier = Modifier.size(widthDp.dp, heightDp.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (m.showDate) {
+                Text(
+                    now.format(DateTimeFormatter.ofPattern(m.datePattern)),
+                    style = style(m.dateDp).copy(color = color.copy(alpha = 0.85f), shadow = WidgetTextShadow),
+                    maxLines = 1,
+                )
+            }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(now.format(DateTimeFormatter.ofPattern(ClockSizing.timePattern(settings))), style = style(m.timeDp), maxLines = 1)
+                Text(
+                    now.format(DateTimeFormatter.ofPattern(ClockSizing.timePattern(settings))),
+                    style = style(m.timeDp).copy(shadow = WidgetTextShadow, letterSpacing = (-0.02).em),
+                    maxLines = 1,
+                )
                 if (m.showAmPm) {
                     Text(
                         now.format(DateTimeFormatter.ofPattern("a")),
-                        style = style(m.ampmDp),
+                        style = style(m.ampmDp).copy(shadow = WidgetTextShadow),
                         maxLines = 1,
                         modifier = Modifier.padding(start = 4.dp),
                     )
                 }
-            }
-            if (m.showDate) {
-                Text(now.format(DateTimeFormatter.ofPattern(ClockSizing.DATE_PATTERN)), style = style(m.dateDp), maxLines = 1)
             }
         }
     }
@@ -239,11 +249,23 @@ fun ClockControls(s: ClockSettings, onChange: (ClockSettings) -> Unit) {
             }
             SwitchRow("Show date", s.showDate, { onChange(s.copy(showDate = it)) })
         }
+        SectionCard("Style") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WidgetLook.values().forEach { l ->
+                    FilterChip(selected = s.look == l, onClick = { onChange(s.copy(look = l)) }, label = { Text(l.label) })
+                }
+            }
+            Text(
+                "Glass styles are translucent with a light edge. Android doesn't let widgets blur the wallpaper, so pick Smoked glass on bright wallpapers.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         SectionCard("Colours") {
             ColorPicker("Text colour", s.textColor, { onChange(s.copy(textColor = it)) })
-            ColorPicker("Background colour", s.bgColor, { onChange(s.copy(bgColor = it)) })
+            if (s.look == WidgetLook.SOLID) ColorPicker("Background colour", s.bgColor, { onChange(s.copy(bgColor = it)) })
             LabeledSlider(
-                label = "Background opacity",
+                label = if (s.look == WidgetLook.SOLID) "Background opacity" else "Glass strength",
                 value = s.bgAlpha,
                 range = 0f..1f,
                 valueText = "${(s.bgAlpha * 100).toInt()}%",

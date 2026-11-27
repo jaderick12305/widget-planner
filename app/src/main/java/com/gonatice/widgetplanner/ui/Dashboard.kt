@@ -35,6 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,7 +107,12 @@ fun DashboardScreen(twoColumns: Boolean, navigate: (String) -> Unit) {
         }
         item {
             SectionCard("Now playing") {
-                NowPlayingRow(music, MusicSettings.load(context), interactive = true)
+                var musicSettings by remember { mutableStateOf(MusicSettings.load(context)) }
+                MusicCard(music, musicSettings, interactive = true, onToggleSource = {
+                    MusicControl.toggleSource(context)
+                    musicSettings = MusicSettings.load(context)
+                    MusicControl.refresh(context)
+                })
                 if (!MusicControl.hasAccess(context)) {
                     TextButton(onClick = { navigate("widget/MUSIC") }) { Text("Allow music access") }
                 }
@@ -115,14 +123,21 @@ fun DashboardScreen(twoColumns: Boolean, navigate: (String) -> Unit) {
                 val f = weather.forecast
                 val s = WeatherRepository.settings(context)
                 if (f == null) {
-                    Text(weather.message ?: "Pick a city to see the weather.")
+                    Text(weather.message ?: "Allow location or pick a city to see the weather.")
+                    if (!WeatherRepository.hasLocationPermission(context)) {
+                        TextButton(onClick = { navigate("widget/WEATHER") }) { Text("Use my location") }
+                    }
                 } else {
-                    val (desc, icon) = WeatherCodes.describe(f.code)
+                    val desc = WeatherCodes.describe(f.code).first
+                    val icon = WeatherCodes.icon(f.code, f.isDay)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(icon, fontSize = 36.sp)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("${f.place} · ${WeatherCodes.temp(f.tempC, s.fahrenheit)}", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                (if (f.fromLocation) "📍 " else "") + "${f.place} · ${WeatherCodes.temp(f.tempC, s.fahrenheit)}",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
                             Text("$desc · H ${WeatherCodes.temp(f.highC, s.fahrenheit)} L ${WeatherCodes.temp(f.lowC, s.fahrenheit)}")
                             Text(
                                 (if (weather.lastAttemptFailed) "Offline · " else "") + "Updated " +
@@ -178,56 +193,3 @@ fun QuickActions() {
     }
 }
 
-/** Now-playing row used on the dashboard and as the music widget preview. */
-@Composable
-fun NowPlayingRow(np: NowPlaying?, s: MusicSettings, interactive: Boolean) {
-    val context = LocalContext.current
-    val bg = Color(ColorUtil.withAlpha(s.bgColor, s.bgAlpha))
-    val fg = Color(s.textColor)
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(bg).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (s.showArt) {
-            ArtBox(np?.art, fg)
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(np?.appLabel ?: s.source.label, color = fg.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
-            Text(np?.title ?: "Nothing playing", color = fg, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(np?.artist ?: "Start music in Spotify or YouTube Music", color = fg.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (s.showPrev) MusicButton("⏮", np?.canPrev == true, interactive, s.buttonColor) { MusicControl.send(context, MusicControl.ACTION_PREV) }
-                if (s.showPlay) MusicButton(if (np?.isPlaying == true) "⏸" else "▶", true, interactive, s.buttonColor) {
-                    if (!MusicControl.send(context, MusicControl.ACTION_PLAY_PAUSE)) {
-                        Launch.appOrStore(context, MusicControl.fallbackPackage(context, s, np))
-                    }
-                }
-                if (s.showNext) MusicButton("⏭", np?.canNext == true, interactive, s.buttonColor) { MusicControl.send(context, MusicControl.ACTION_NEXT) }
-                if (s.showOpen) MusicButton("♪", true, interactive, s.buttonColor) { Launch.appOrStore(context, MusicControl.fallbackPackage(context, s, np)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArtBox(art: Bitmap?, fg: Color) {
-    Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(fg.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-        if (art != null) Image(art.asImageBitmap(), contentDescription = "Album art", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = fg)
-    }
-}
-
-@Composable
-private fun MusicButton(label: String, enabled: Boolean, interactive: Boolean, color: Int, onClick: () -> Unit) {
-    val btn = Color(color)
-    Box(
-        Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(btn.copy(alpha = if (enabled) 1f else 0.35f))
-            .then(if (interactive && enabled) Modifier.clickable(onClick = onClick) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = Color(ColorUtil.onColor(color)), fontSize = 16.sp) }
-}

@@ -6,6 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.lifecycleScope
+import com.gonatice.widgetplanner.data.WeatherRepository
+import com.gonatice.widgetplanner.music.MusicControl
+import kotlinx.coroutines.launch
 import com.gonatice.widgetplanner.ui.AppRoot
 import com.gonatice.widgetplanner.ui.theme.WidgetPlannerTheme
 
@@ -24,6 +28,17 @@ class MainActivity : ComponentActivity() {
                 AppRoot(deepLink = deepLink.value, onDeepLinkHandled = { deepLink.value = null })
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Opening the app is when Android lets us read the location without
+        // "Allow all the time", so refresh weather here if it's getting old.
+        val s = WeatherRepository.settings(this)
+        if ((s.useDeviceLocation && WeatherRepository.hasLocationPermission(this)) || s.city != null) {
+            lifecycleScope.launch { WeatherRepository.refreshIfStale(this@MainActivity) }
+        }
+        MusicControl.refresh(this)
     }
 
     override fun onNewIntent(intent: Intent) {

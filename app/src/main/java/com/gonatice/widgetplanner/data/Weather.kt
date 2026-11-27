@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
+import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -22,7 +24,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -37,8 +42,11 @@ data class City(val name: String, val region: String, val country: String, val l
 
 data class WeatherSettings(
     val city: City? = null,
-    val useDeviceLocation: Boolean = false,
+    /** On by default: follow the device's location whenever permission allows. */
+    val useDeviceLocation: Boolean = true,
     val fahrenheit: Boolean = false,
+    /** true = sky gradient that changes with the weather; false = the app-wide glass look. */
+    val sky: Boolean = true,
 )
 
 /** Last successful forecast. Temperatures are stored in °C and converted for display. */
@@ -49,6 +57,9 @@ data class Forecast(
     val lowC: Double,
     val code: Int,
     val fetchedAt: Long,
+    val isDay: Boolean = true,
+    /** True when [place] came from the device location (widget shows a pin). */
+    val fromLocation: Boolean = false,
 )
 
 data class WeatherStatus(val forecast: Forecast?, val lastAttemptFailed: Boolean, val message: String?)
@@ -76,8 +87,26 @@ object WeatherCodes {
         else -> "Unknown" to "🌡️"
     }
 
+    /** Which sky background to use: clear / night / cloudy / rain / snow / storm. */
+    fun sky(code: Int, isDay: Boolean): String = when (code) {
+        0, 1 -> if (isDay) "clear" else "night"
+        2, 3, 45, 48 -> if (isDay) "cloudy" else "night"
+        in 51..67, 80, 81, 82 -> "rain"
+        71, 73, 75, 77, 85, 86 -> "snow"
+        95, 96, 99 -> "storm"
+        else -> if (isDay) "clear" else "night"
+    }
+
+    /** Glyph used in the in-app preview and widget (night-aware for clear skies). */
+    fun icon(code: Int, isDay: Boolean): String =
+        if (!isDay && code <= 2) (if (code == 0) "🌙" else "☁️") else describe(code).second
+
     fun temp(c: Double, fahrenheit: Boolean): String =
         if (fahrenheit) "${(c * 9 / 5 + 32).roundToInt()}°F" else "${c.roundToInt()}°C"
+
+    /** Big-number style, iOS-like: "31°". */
+    fun tempShort(c: Double, fahrenheit: Boolean): String =
+        "${(if (fahrenheit) c * 9 / 5 + 32 else c).roundToInt()}°"
 }
 
 /**
@@ -106,8 +135,9 @@ object WeatherRepository {
                 city = c?.let {
                     City(it.getString("name"), it.optString("region"), it.optString("country"), it.getDouble("lat"), it.getDouble("lon"))
                 },
-                useDeviceLocation = o.optBoolean("loc", false),
+                useDeviceLocation = o.optBoolean("loc", true),
                 fahrenheit = o.optBoolean("f", false),
+                sky = o.optBoolean("sky", true),
             )
         } catch (e: Exception) {
             WeatherSettings()
@@ -115,7 +145,7 @@ object WeatherRepository {
     }
 
     fun saveSettings(context: Context, s: WeatherSettings) {
-        val o = JSONObject().put("loc", s.useDeviceLocation).put("f", s.fahrenheit)
+        val o = JSONObject().put("loc", s.useDeviceLocation).put("f", s.fahrenheit).put("sky", s.sky)
         s.city?.let {
             o.put("city", JSONObject().put("name", it.name).put("region", it.region).put("country", it.country).put("lat", it.lat).put("lon", it.lon))
         }
@@ -127,19 +157,43 @@ object WeatherRepository {
         val raw = Prefs.get(context).getString(KEY_CACHE, null) ?: return null
         return try {
             val o = JSONObject(raw)
-            Forecast(o.getString("place"), o.getDouble("t"), o.getDouble("hi"), o.getDouble("lo"), o.getInt("code"), o.getLong("at"))
+            Forecast(
+                o.getString("place"), o.getDouble("t"), o.getDouble("hi"), o.getDouble("lo"), o.getInt("code"), o.getLong("at"),
+                o.optBoolean("day", true), o.optBoolean("fromLoc", false),
+            )
         } catch (e: Exception) {
             null
         }
     }
 
     private fun saveCache(context: Context, f: Forecast) {
-        val o = JSONObject().put("place", f.place).put("t", f.tempC).put("hi", f.highC).put("lo", f.lowC).put("code", f.code).put("at", f.fetchedAt)
+        val o = JSONObject().put("place", f.place).put("t", f.tempC).put("hi", f.highC).put("lo", f.lowC).put("code", f.code)
+            .put("at", f.fetchedAt).put("day", f.isDay).put("fromLoc", f.fromLocation)
         Prefs.get(context).edit().putString(KEY_CACHE, o.toString()).putBoolean(KEY_FAILED, false).apply()
     }
 
     fun hasLocationPermission(context: Context) =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** "Allow all the time" — lets the hourly background refresh follow you. Android 10+. */
+    fun hasBackgroundLocation(context: Context) =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private const val KEY_LAST_LOC = "weather_last_loc"
+
+    private fun saveLastLocation(context: Context, lat: Double, lon: Double, place: String) {
+        Prefs.get(context).edit().putString(KEY_LAST_LOC, JSONObject().put("lat", lat).put("lon", lon).put("place", place).toString()).apply()
+    }
+
+    private fun lastSavedLocation(context: Context): Triple<Double, Double, String>? = try {
+        Prefs.get(context).getString(KEY_LAST_LOC, null)?.let {
+            val o = JSONObject(it)
+            Triple(o.getDouble("lat"), o.getDouble("lon"), o.optString("place", "My location"))
+        }
+    } catch (e: Exception) {
+        null
+    }
 
     /** Fetches and caches. On failure the previous forecast stays and is shown with its time. */
     suspend fun refresh(context: Context): Boolean = withContext(Dispatchers.IO) {
@@ -147,24 +201,32 @@ object WeatherRepository {
         var place: String? = null
         var lat: Double? = null
         var lon: Double? = null
+        var fromLocation = false
 
         if (s.useDeviceLocation && hasLocationPermission(context)) {
-            lastLocation(context)?.let { loc ->
+            // Fresh fix when possible (works in the foreground, or in the background with
+            // "Allow all the time"); otherwise the last known / last saved position.
+            val loc = currentLocation(context) ?: lastLocation(context)
+            if (loc != null) {
                 lat = loc.latitude; lon = loc.longitude
                 place = placeName(context, loc.latitude, loc.longitude) ?: "My location"
+                saveLastLocation(context, loc.latitude, loc.longitude, place!!)
+                fromLocation = true
+            } else {
+                lastSavedLocation(context)?.let { (la, lo, p) -> lat = la; lon = lo; place = p; fromLocation = true }
             }
         }
         if (lat == null) s.city?.let { lat = it.lat; lon = it.lon; place = it.name }
         val la = lat
         val lo = lon
         if (la == null || lo == null) {
-            _status.value = WeatherStatus(cached(context), false, "Choose a city first")
+            _status.value = WeatherStatus(cached(context), false, "Allow location or choose a city")
             return@withContext false
         }
 
         try {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo" +
-                "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min" +
+                "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min" +
                 "&timezone=auto&forecast_days=1"
             val o = JSONObject(httpGet(url))
             val cur = o.getJSONObject("current")
@@ -176,6 +238,8 @@ object WeatherRepository {
                 lowC = daily.getJSONArray("temperature_2m_min").getDouble(0),
                 code = cur.getInt("weather_code"),
                 fetchedAt = System.currentTimeMillis(),
+                isDay = cur.optInt("is_day", 1) == 1,
+                fromLocation = fromLocation,
             )
             saveCache(context, f)
             _status.value = WeatherStatus(f, false, null)
@@ -221,6 +285,34 @@ object WeatherRepository {
         return listOf(LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER, LocationManager.GPS_PROVIDER)
             .mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } }
             .maxByOrNull { it.time }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun currentLocation(context: Context): Location? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !hasLocationPermission(context)) return null
+        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        val provider = listOfNotNull(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LocationManager.FUSED_PROVIDER else null,
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.GPS_PROVIDER,
+        ).firstOrNull { p -> try { lm.isProviderEnabled(p) } catch (e: Exception) { false } } ?: return null
+        return withTimeoutOrNull(10_000) {
+            suspendCancellableCoroutine<Location?> { cont ->
+                val signal = CancellationSignal()
+                cont.invokeOnCancellation { signal.cancel() }
+                try {
+                    lm.getCurrentLocation(provider, signal, context.mainExecutor) { loc -> if (cont.isActive) cont.resume(loc) }
+                } catch (e: Exception) {
+                    if (cont.isActive) cont.resume(null)
+                }
+            }
+        }
+    }
+
+    /** Refresh when the app opens if the forecast is older than [maxAgeMinutes]. */
+    suspend fun refreshIfStale(context: Context, maxAgeMinutes: Long = 15) {
+        val f = cached(context)
+        if (f == null || System.currentTimeMillis() - f.fetchedAt > maxAgeMinutes * 60_000) refresh(context)
     }
 
     @Suppress("DEPRECATION")

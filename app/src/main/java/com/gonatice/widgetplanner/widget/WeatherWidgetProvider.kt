@@ -9,14 +9,17 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.gonatice.widgetplanner.R
+import com.gonatice.widgetplanner.data.LookPainter
 import com.gonatice.widgetplanner.data.Prefs
 import com.gonatice.widgetplanner.data.WeatherCodes
 import com.gonatice.widgetplanner.data.WeatherRepository
+import com.gonatice.widgetplanner.data.WidgetLook
 import java.text.DateFormat
 import java.util.Date
 
 /**
- * Weather widget. Shows the cached forecast; WorkManager refreshes it hourly.
+ * Weather card. Shows the cached forecast; WorkManager refreshes it hourly and the app
+ * refreshes it on open. A pin appears when the place comes from the device location.
  * When the last refresh failed, the update time is shown with "Offline".
  */
 class WeatherWidgetProvider : AppWidgetProvider() {
@@ -41,8 +44,17 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         }
 
         fun update(context: Context, id: Int, manager: AppWidgetManager = AppWidgetManager.getInstance(context)) {
-            val views = WidgetSizes.responsive(manager.getAppWidgetOptions(id), 180f, 110f) { build(context, it) }
+            val views = WidgetSizes.responsive(manager.getAppWidgetOptions(id), 170f, 170f) { build(context, it) }
             manager.updateAppWidget(id, views)
+        }
+
+        private fun skyDrawable(name: String) = when (name) {
+            "night" -> R.drawable.sky_night
+            "cloudy" -> R.drawable.sky_cloudy
+            "rain" -> R.drawable.sky_rain
+            "snow" -> R.drawable.sky_snow
+            "storm" -> R.drawable.sky_storm
+            else -> R.drawable.sky_clear
         }
 
         private fun build(context: Context, size: SizeF): RemoteViews {
@@ -52,45 +64,65 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val failed = Prefs.get(context).getBoolean("weather_failed", false)
             v.setOnClickPendingIntent(R.id.weather_root, WidgetIntents.openApp(context, "weather", 6000))
 
-            val compact = size.height < 100f
+            if (settings.sky) {
+                v.setImageViewResource(R.id.weather_bg, skyDrawable(f?.let { WeatherCodes.sky(it.code, it.isDay) } ?: "clear"))
+            } else {
+                LookPainter.card(v, R.id.weather_bg, WidgetLook.global(context), 0xFF1C1F26.toInt(), 0.75f)
+            }
+
+            // Size classes: tiny strip, small square, medium/large.
+            val short = size.height < 120f
             val tempSize = when {
-                size.height < 70f -> 24f
-                size.height < 110f -> 32f
-                else -> 44f
+                size.height < 80f -> 26f
+                short -> 34f
+                size.height < 200f -> 46f
+                else -> 60f
             }
             v.setTextViewTextSize(R.id.weather_temp, TypedValue.COMPLEX_UNIT_DIP, tempSize)
-            v.setTextViewTextSize(R.id.weather_icon, TypedValue.COMPLEX_UNIT_DIP, tempSize * 0.75f)
+            v.setViewVisibility(R.id.weather_spacer, if (short) View.GONE else View.VISIBLE)
 
             if (f == null) {
-                v.setTextViewText(R.id.weather_city, settings.city?.name ?: context.getString(R.string.weather_setup))
+                v.setTextViewText(R.id.weather_city, settings.city?.name ?: "Weather")
                 v.setTextViewText(R.id.weather_temp, "--")
                 v.setTextViewText(R.id.weather_icon, "")
-                v.setTextViewText(R.id.weather_condition, if (settings.city == null && !settings.useDeviceLocation) "" else "Waiting for first update")
+                v.setTextViewText(
+                    R.id.weather_condition,
+                    if (WeatherRepository.hasLocationPermission(context) || settings.city != null) "Updating…" else "Tap to allow location",
+                )
                 v.setTextViewText(R.id.weather_hilo, "")
-                v.setTextViewText(R.id.weather_updated, "")
+                v.setViewVisibility(R.id.weather_updated, View.GONE)
+                v.setViewVisibility(R.id.weather_pin, if (settings.useDeviceLocation) View.VISIBLE else View.GONE)
                 return v
             }
 
-            val (desc, icon) = WeatherCodes.describe(f.code)
+            val (desc, _) = WeatherCodes.describe(f.code)
             val unitF = settings.fahrenheit
             v.setTextViewText(R.id.weather_city, f.place.ifBlank { settings.city?.name ?: "" })
-            v.setTextViewText(R.id.weather_icon, icon)
-            v.setTextViewText(R.id.weather_temp, WeatherCodes.temp(f.tempC, unitF))
+            v.setViewVisibility(R.id.weather_pin, if (f.fromLocation) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.weather_temp, WeatherCodes.tempShort(f.tempC, unitF))
+            v.setTextViewText(R.id.weather_icon, WeatherCodes.icon(f.code, f.isDay))
+            v.setViewVisibility(R.id.weather_icon, if (short) View.GONE else View.VISIBLE)
             v.setTextViewText(R.id.weather_condition, desc)
             v.setTextViewText(
                 R.id.weather_hilo,
-                "H ${WeatherCodes.temp(f.highC, unitF)}  ·  L ${WeatherCodes.temp(f.lowC, unitF)}",
+                "H:${WeatherCodes.tempShort(f.highC, unitF)}  L:${WeatherCodes.tempShort(f.lowC, unitF)}",
             )
             val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(f.fetchedAt))
             val ageHours = (System.currentTimeMillis() - f.fetchedAt) / 3_600_000
-            val updated = when {
-                failed -> "Offline · updated $time"
-                ageHours >= 3 -> "Updated $time (${ageHours}h ago)"
-                else -> "Updated $time"
-            }
-            v.setTextViewText(R.id.weather_updated, updated)
-            v.setViewVisibility(R.id.weather_hilo, if (compact) View.GONE else View.VISIBLE)
-            v.setViewVisibility(R.id.weather_updated, if (size.height < 130f && !failed) View.GONE else View.VISIBLE)
+            v.setTextViewText(
+                R.id.weather_updated,
+                when {
+                    failed -> "Offline · updated $time"
+                    ageHours >= 3 -> "Updated $time (${ageHours}h ago)"
+                    else -> "Updated $time"
+                },
+            )
+            // Only show the update line when there's room, or when it matters (offline / stale).
+            v.setViewVisibility(
+                R.id.weather_updated,
+                if (failed || ageHours >= 3 || size.height >= 200f) View.VISIBLE else View.GONE,
+            )
+            v.setViewVisibility(R.id.weather_hilo, if (size.height < 80f) View.GONE else View.VISIBLE)
             return v
         }
     }

@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Optional: "Use my location" in the weather setup. Manual city search works without it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Optional "Allow all the time": lets the hourly background refresh follow your location.
+         Without it, location updates whenever you open the app. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- Android 11+ package visibility: apps and intents the widgets hand off to. -->
     <queries>

@@ -1,79 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Search pill. Tap the bar to search; tap the switch on the right to flip Google <-> Claude. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/search_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+
     <ImageView
-        android:id="@+id/search_root_bg"
+        android:id="@+id/search_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_bg_dark" />
+        android:src="@drawable/pill_glass" />
+
     <LinearLayout
-        android:id="@+id/search_root_row"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="4dp">
+        android:padding="5dp">
+
         <LinearLayout
-            android:id="@+id/search_google"
+            android:id="@+id/search_bar"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="3"
-            android:layout_margin="4dp"
-            android:background="@drawable/widget_button_bg"
-            android:gravity="center"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp">
+            android:paddingStart="14dp"
+            android:paddingEnd="8dp">
             <ImageView
-                android:id="@+id/search_google_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:id="@+id/search_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_search" />
             <TextView
-                android:id="@+id/search_google_label"
-                android:layout_width="wrap_content"
+                android:id="@+id/search_label"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
+                android:shadowColor="#33000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
                 android:text="@string/search_google"
-                android:textColor="@color/widget_text"
-                android:textSize="14sp" />
+                android:textColor="#F2FFFFFF"
+                android:textSize="16sp" />
         </LinearLayout>
+
+        <!-- Segmented switch -->
         <LinearLayout
-            android:id="@+id/search_claude"
-            android:layout_width="0dp"
+            android:id="@+id/search_toggle"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_weight="2"
-            android:layout_margin="4dp"
-            android:background="@drawable/widget_button_bg"
-            android:gravity="center"
+            android:background="@drawable/chip_track"
+            android:contentDescription="Switch between Google and Claude"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp">
-            <ImageView
-                android:id="@+id/search_claude_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_spark" />
+            android:padding="3dp">
             <TextView
-                android:id="@+id/search_claude_label"
+                android:id="@+id/search_opt_google"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:ellipsize="end"
+                android:layout_height="match_parent"
+                android:background="@drawable/chip_on"
                 android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:text="@string/ask_claude"
-                android:textColor="@color/widget_text"
-                android:textSize="14sp" />
+                android:gravity="center"
+                android:minWidth="40dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Google"
+                android:textColor="#FF1F1F1F"
+                android:textSize="13sp" />
+            <TextView
+                android:id="@+id/search_opt_claude"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:minWidth="40dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Claude"
+                android:textColor="#E6FFFFFF"
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
