@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/clock_widget_desc"
+    android:initialLayout="@layout/clock_sans_regular"
+    android:previewLayout="@layout/clock_sans_regular"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="100dp"
+    android:minResizeHeight="50dp"
+    android:maxResizeWidth="900dp"
+    android:maxResizeHeight="900dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:configure="com.gonatice.widgetplanner.widget.ClockConfigActivity"
+    android:widgetFeatures="reconfigurable" />

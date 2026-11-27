@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#FF3D5AFE</color>
+    <color name="launcher_bg">#FF1E2A5A</color>
+    <color name="widget_bg">#E61C1F26</color>
+    <color name="widget_text">#FFFFFFFF</color>
+    <color name="widget_text_dim">#B3FFFFFF</color>
+    <color name="widget_button">#33FFFFFF</color>
+</resources>
