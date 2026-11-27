@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/weather_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/weather_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/sky_clear" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="16dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:id="@+id/weather_city" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="15sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4" android:fontFamily="sans-serif-medium" android:text="@string/weather_setup" />
+                <ImageView android:id="@+id/weather_pin" android:layout_width="13dp" android:layout_height="13dp" android:layout_marginStart="4dp" android:contentDescription="Using your location" android:src="@drawable/ic_pin" android:visibility="gone" />
+            </LinearLayout>
+            
+        </LinearLayout>
+            <TextView android:id="@+id/weather_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="48sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4" android:fontFamily="sans-serif-light" android:includeFontPadding="false" android:letterSpacing="-0.03" android:text="--" />
+            <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                <ImageView android:id="@+id/weather_icon" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp" android:importantForAccessibility="no" android:src="@drawable/wx_clear" />
+                <TextView android:id="@+id/weather_condition" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="13sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4" android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+            <TextView android:id="@+id/weather_hilo" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="13sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+            <TextView android:id="@+id/weather_updated" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#B3FFFFFF" android:textSize="10sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+        </LinearLayout>
+        <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:background="#33FFFFFF" />
+        <LinearLayout android:id="@+id/weather_fc_row" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.25" android:gravity="center_vertical" android:orientation="horizontal">
+            <LinearLayout android:id="@+id/weather_fc_0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/weather_fc_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#D9FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+                <ImageView android:id="@+id/weather_fc_icon_0" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:importantForAccessibility="no" android:src="@drawable/wx_clear" />
+                <TextView android:id="@+id/weather_fc_hi_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="13sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4" android:fontFamily="sans-serif-medium" />
+                <TextView android:id="@+id/weather_fc_lo_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#B3FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/weather_fc_1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/weather_fc_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#D9FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+                <ImageView android:id="@+id/weather_fc_icon_1" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:importantForAccessibility="no" android:src="@drawable/wx_clear" />
+                <TextView android:id="@+id/weather_fc_hi_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="13sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4" android:fontFamily="sans-serif-medium" />
+                <TextView android:id="@+id/weather_fc_lo_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#B3FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/weather_fc_2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/weather_fc_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#D9FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+                <ImageView android:id="@+id/weather_fc_icon_2" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:importantForAccessibility="no" android:src="@drawable/wx_clear" />
+                <TextView android:id="@+id/weather_fc_hi_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="13sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4" android:fontFamily="sans-serif-medium" />
+                <TextView android:id="@+id/weather_fc_lo_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#B3FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/weather_fc_3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/weather_fc_day_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#D9FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+                <ImageView android:id="@+id/weather_fc_icon_3" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:importantForAccessibility="no" android:src="@drawable/wx_clear" />
+                <TextView android:id="@+id/weather_fc_hi_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="13sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4" android:fontFamily="sans-serif-medium" />
+                <TextView android:id="@+id/weather_fc_lo_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#B3FFFFFF" android:textSize="12sp" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="4"  />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

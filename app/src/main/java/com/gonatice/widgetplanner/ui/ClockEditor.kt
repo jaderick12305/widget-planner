@@ -160,7 +160,8 @@ fun ClockPreview(settings: ClockSettings, widthDp: Float, heightDp: Float) {
     val m = ClockSizing.compute(settings, widthDp, heightDp)
     val variant = settings.variant
     val density = LocalDensity.current
-    val color = Color(settings.textColor)
+    val color = Color(settings.textColor).copy(alpha = settings.textAlpha)
+    val dateColor = Color(settings.textColor).copy(alpha = 0.95f)
     fun style(sizeDp: Float) = with(density) {
         TextStyle(
             fontFamily = variant.composeFamily,
@@ -179,20 +180,20 @@ fun ClockPreview(settings: ClockSettings, widthDp: Float, heightDp: Float) {
             if (m.showDate) {
                 Text(
                     now.format(DateTimeFormatter.ofPattern(m.datePattern)),
-                    style = style(m.dateDp).copy(color = color.copy(alpha = 0.85f), shadow = WidgetTextShadow),
+                    style = style(m.dateDp).copy(color = dateColor, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                     maxLines = 1,
                 )
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     now.format(DateTimeFormatter.ofPattern(ClockSizing.timePattern(settings))),
-                    style = style(m.timeDp).copy(shadow = WidgetTextShadow, letterSpacing = (-0.02).em),
+                    style = style(m.timeDp).copy(letterSpacing = (-0.02).em, lineHeight = (m.timeDp * 1.02f).let { with(density) { it.dp.toSp() } }),
                     maxLines = 1,
                 )
                 if (m.showAmPm) {
                     Text(
                         now.format(DateTimeFormatter.ofPattern("a")),
-                        style = style(m.ampmDp).copy(shadow = WidgetTextShadow),
+                        style = style(m.ampmDp),
                         maxLines = 1,
                         modifier = Modifier.padding(start = 4.dp),
                     )
@@ -248,6 +249,7 @@ fun ClockControls(s: ClockSettings, onChange: (ClockSettings) -> Unit) {
                 ) { Text("24-hour") }
             }
             SwitchRow("Show date", s.showDate, { onChange(s.copy(showDate = it)) })
+            if (!s.use24h) SwitchRow("Show AM/PM", s.showAmPm, { onChange(s.copy(showAmPm = it)) })
         }
         SectionCard("Style") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,15 +258,22 @@ fun ClockControls(s: ClockSettings, onChange: (ClockSettings) -> Unit) {
                 }
             }
             Text(
-                "Glass styles are translucent with a light edge. Android doesn't let widgets blur the wallpaper, so pick Smoked glass on bright wallpapers.",
+                "No background gives the lock-screen look: big see-through digits right on your wallpaper. Glass styles add a translucent card.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         SectionCard("Colours") {
             ColorPicker("Text colour", s.textColor, { onChange(s.copy(textColor = it)) })
-            if (s.look == WidgetLook.SOLID) ColorPicker("Background colour", s.bgColor, { onChange(s.copy(bgColor = it)) })
             LabeledSlider(
+                label = "Glass digits (see-through)",
+                value = 1f - s.textAlpha,
+                range = 0f..0.7f,
+                valueText = if (s.textAlpha >= 0.98f) "Solid" else "${((1f - s.textAlpha) * 100).toInt()}%",
+                onChange = { onChange(s.copy(textAlpha = 1f - (it * 20).toInt() / 20f)) },
+            )
+            if (s.look == WidgetLook.SOLID) ColorPicker("Background colour", s.bgColor, { onChange(s.copy(bgColor = it)) })
+            if (s.look != WidgetLook.CLEAR) LabeledSlider(
                 label = if (s.look == WidgetLook.SOLID) "Background opacity" else "Glass strength",
                 value = s.bgAlpha,
                 range = 0f..1f,

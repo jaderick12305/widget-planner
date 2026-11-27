@@ -58,17 +58,18 @@ class ClockWidgetProvider : AppWidgetProvider() {
             views.setCharSequence(R.id.clock_time, "setFormat12Hour", pattern)
             views.setCharSequence(R.id.clock_time, "setFormat24Hour", pattern)
             views.setTextViewTextSize(R.id.clock_time, TypedValue.COMPLEX_UNIT_DIP, m.timeDp)
-            views.setTextColor(R.id.clock_time, s.textColor)
+            val digits = ColorUtil.withAlpha(s.textColor, s.textAlpha)
+            views.setTextColor(R.id.clock_time, digits)
 
             views.setViewVisibility(R.id.clock_ampm, if (m.showAmPm) View.VISIBLE else View.GONE)
             views.setTextViewTextSize(R.id.clock_ampm, TypedValue.COMPLEX_UNIT_DIP, m.ampmDp)
-            views.setTextColor(R.id.clock_ampm, s.textColor)
+            views.setTextColor(R.id.clock_ampm, digits)
 
             views.setViewVisibility(R.id.clock_date, if (m.showDate) View.VISIBLE else View.GONE)
             views.setCharSequence(R.id.clock_date, "setFormat12Hour", m.datePattern)
             views.setCharSequence(R.id.clock_date, "setFormat24Hour", m.datePattern)
             views.setTextViewTextSize(R.id.clock_date, TypedValue.COMPLEX_UNIT_DIP, m.dateDp)
-            views.setTextColor(R.id.clock_date, ColorUtil.withAlpha(s.textColor, 0.85f))
+            views.setTextColor(R.id.clock_date, ColorUtil.withAlpha(s.textColor, 0.95f))
 
             // Glass / smoked glass / solid colour background.
             LookPainter.card(views, R.id.clock_bg, s.look, s.bgColor, s.bgAlpha)

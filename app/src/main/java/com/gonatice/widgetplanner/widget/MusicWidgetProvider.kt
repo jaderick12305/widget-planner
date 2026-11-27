@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.gonatice.widgetplanner.R
 import com.gonatice.widgetplanner.ShortcutActivity
+import com.gonatice.widgetplanner.data.AppIcons
 import com.gonatice.widgetplanner.data.ArtColors
 import com.gonatice.widgetplanner.data.ColorUtil
 import com.gonatice.widgetplanner.data.LookPainter
@@ -25,8 +26,10 @@ import com.gonatice.widgetplanner.music.MusicSource
 import com.gonatice.widgetplanner.music.NowPlaying
 
 /**
- * Spotify-style player. Regular layout (2+ rows): big art, NOW PLAYING + Spotify/YT Music
- * switch, title, artist, controls. Compact layout (1 row): art, title, controls.
+ * Music card in the style of the system music widget: flat card tinted from the album art,
+ * rounded art, title/artist, big prev / play / next, and the current player's real app icon
+ * top-right. Tapping that icon switches Spotify <-> YouTube Music.
+ * Sizes: compact one-row (height < 100dp), regular, and large (bigger art on Android 12+).
  */
 class MusicWidgetProvider : AppWidgetProvider() {
 
@@ -55,7 +58,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
             settings: MusicSettings = MusicSettings.load(context),
             np: NowPlaying? = MusicControl.current(context),
         ) {
-            val views = WidgetSizes.responsive(manager.getAppWidgetOptions(id), 250f, 110f) { build(context, settings, np, it) }
+            val views = WidgetSizes.responsive(manager.getAppWidgetOptions(id), 300f, 150f) { build(context, settings, np, it) }
             manager.updateAppWidget(id, views)
         }
 
@@ -73,46 +76,42 @@ class MusicWidgetProvider : AppWidgetProvider() {
             val openPkg = MusicControl.fallbackPackage(context, s, np)
             val openApp = WidgetIntents.shortcut(context, ShortcutActivity.ACTION_OPEN_APP, 3100, openPkg)
 
-            // Background
-            when (s.background) {
+            // ---- Card background
+            val cardColor: Int = when (s.background) {
                 MusicBackground.ART -> {
+                    val c = ArtColors.muted(np?.art, ColorUtil.opaque(s.bgColor))
                     v.setImageViewResource(R.id.music_bg, R.drawable.music_bg)
-                    v.setInt(R.id.music_bg, "setColorFilter", ArtColors.dominant(np?.art, ColorUtil.opaque(s.bgColor)))
-                    v.setViewVisibility(R.id.music_shade, View.VISIBLE)
+                    v.setInt(R.id.music_bg, "setColorFilter", c)
+                    v.setInt(R.id.music_bg, "setImageAlpha", (s.bgAlpha * 255).toInt())
+                    c
                 }
-                MusicBackground.GLASS -> {
-                    LookPainter.card(v, R.id.music_bg, WidgetLook.GLASS, s.bgColor, s.bgAlpha)
-                    v.setViewVisibility(R.id.music_shade, View.GONE)
-                }
-                MusicBackground.SMOKED -> {
-                    LookPainter.card(v, R.id.music_bg, WidgetLook.SMOKED, s.bgColor, s.bgAlpha)
-                    v.setViewVisibility(R.id.music_shade, View.GONE)
-                }
-                MusicBackground.SOLID -> {
-                    LookPainter.card(v, R.id.music_bg, WidgetLook.SOLID, s.bgColor, s.bgAlpha)
-                    v.setViewVisibility(R.id.music_shade, View.VISIBLE)
-                }
+                MusicBackground.GLASS -> { LookPainter.card(v, R.id.music_bg, WidgetLook.GLASS, s.bgColor, s.bgAlpha); 0xFF3A4A6B.toInt() }
+                MusicBackground.SMOKED -> { LookPainter.card(v, R.id.music_bg, WidgetLook.SMOKED, s.bgColor, s.bgAlpha); 0xFF1C1F26.toInt() }
+                MusicBackground.SOLID -> { LookPainter.card(v, R.id.music_bg, WidgetLook.SOLID, s.bgColor, s.bgAlpha); ColorUtil.opaque(s.bgColor) }
             }
-            v.setTextColor(R.id.music_title, s.textColor)
-            v.setTextColor(R.id.music_artist, ColorUtil.withAlpha(s.textColor, 0.72f))
+            v.setTextColor(R.id.music_title, ColorUtil.withAlpha(s.textColor, 0.95f))
+            v.setTextColor(R.id.music_artist, ColorUtil.withAlpha(s.textColor, 0.7f))
 
-            // Text
-            val title: String
-            val artist: String
-            when {
-                !access -> { title = "Allow music access"; artist = "Tap to set up" }
-                np == null -> { title = context.getString(R.string.nothing_playing); artist = "Tap ▶ to open ${sourceName(s, null)}" }
-                else -> { title = np.title ?: "Unknown title"; artist = np.artist ?: np.appLabel }
+            // ---- Text
+            val (title, artist) = when {
+                !access -> "Allow music access" to "Tap to set up"
+                np == null -> context.getString(R.string.nothing_playing) to "Tap ▶ to open ${sourceName(s)}"
+                else -> (np.title ?: "Unknown title") to (np.artist ?: np.appLabel)
             }
             v.setTextViewText(R.id.music_title, title)
             v.setTextViewText(R.id.music_artist, artist)
-            v.setOnClickPendingIntent(
-                R.id.music_root,
-                if (!access) WidgetIntents.openApp(context, "music", 3000) else openApp,
-            )
+            v.setOnClickPendingIntent(R.id.music_root, if (!access) WidgetIntents.openApp(context, "music", 3000) else openApp)
+            if (!compact) {
+                val titleSp = when {
+                    size.width >= 420f -> 22f
+                    size.width < 260f -> 16f
+                    else -> 19f
+                }
+                v.setTextViewTextSize(R.id.music_title, TypedValue.COMPLEX_UNIT_SP, titleSp)
+            }
 
-            // Album art
-            val showArt = s.showArt && size.width >= 180f
+            // ---- Album art (hidden when off or too narrow); scales with the widget.
+            val showArt = s.showArt && size.width >= (if (compact) 200f else 230f)
             v.setViewVisibility(R.id.music_art, if (showArt) View.VISIBLE else View.GONE)
             if (showArt) {
                 if (np?.art != null) v.setImageViewBitmap(R.id.music_art, np.art)
@@ -121,50 +120,45 @@ class MusicWidgetProvider : AppWidgetProvider() {
                     v.setInt(R.id.music_art, "setColorFilter", ColorUtil.withAlpha(s.textColor, 0.8f))
                 }
                 if (!compact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val art = (size.height - 28f).coerceIn(56f, 180f).coerceAtMost(size.width * 0.42f)
+                    val art = (size.height - 32f).coerceIn(64f, 220f).coerceAtMost(size.width * 0.4f)
                     v.setViewLayoutWidth(R.id.music_art, art, TypedValue.COMPLEX_UNIT_DIP)
                     v.setViewLayoutHeight(R.id.music_art, art, TypedValue.COMPLEX_UNIT_DIP)
                 }
             }
 
-            // Spotify / YT Music switch (regular layout only)
-            if (!compact) {
-                val label = if (np != null) "NOW PLAYING" else sourceName(s, null).uppercase()
-                v.setTextViewText(R.id.music_source, label)
-                v.setTextColor(R.id.music_source, ColorUtil.withAlpha(s.textColor, 0.7f))
-                val showSwitch = size.width >= 250f
-                v.setViewVisibility(R.id.music_switch, if (showSwitch) View.VISIBLE else View.GONE)
-                val ytSelected = when (s.source) {
-                    MusicSource.YT_MUSIC -> true
-                    MusicSource.SPOTIFY -> false
-                    MusicSource.ANY -> np?.packageName == MusicSource.YT_MUSIC.packageName
+            // ---- Source icon = switch (real Spotify / YT Music icon)
+            val showSwitch = s.showSwitch && size.width >= 200f
+            v.setViewVisibility(R.id.music_source, if (showSwitch) View.VISIBLE else View.GONE)
+            if (showSwitch) {
+                val icon = AppIcons.bitmap(context, MusicControl.sourcePackage(s, np))
+                if (icon != null) v.setImageViewBitmap(R.id.music_source, icon)
+                else {
+                    v.setImageViewResource(R.id.music_source, R.drawable.ic_music)
+                    v.setInt(R.id.music_source, "setColorFilter", s.textColor)
                 }
-                v.setInt(R.id.music_opt_spotify, "setBackgroundResource", if (ytSelected) 0 else R.drawable.chip_on)
-                v.setInt(R.id.music_opt_yt, "setBackgroundResource", if (ytSelected) R.drawable.chip_on else 0)
-                v.setTextColor(R.id.music_opt_spotify, if (ytSelected) 0xE6FFFFFF.toInt() else 0xFF121212.toInt())
-                v.setTextColor(R.id.music_opt_yt, if (ytSelected) 0xFF121212.toInt() else 0xE6FFFFFF.toInt())
-                v.setOnClickPendingIntent(R.id.music_switch, broadcast(context, MusicControl.ACTION_TOGGLE_SOURCE, 3210))
-
-                v.setViewVisibility(R.id.music_open, if (s.showOpen) View.VISIBLE else View.GONE)
-                v.setInt(R.id.music_open, "setColorFilter", ColorUtil.withAlpha(s.textColor, 0.8f))
-                v.setOnClickPendingIntent(R.id.music_open, openApp)
+                v.setOnClickPendingIntent(R.id.music_source, broadcast(context, MusicControl.ACTION_TOGGLE_SOURCE, 3210))
             }
 
-            // Controls
+            // ---- Controls: light-grey icons, light round play button with the card colour inside.
             val hasControls = access && np != null
-            v.setViewVisibility(R.id.music_controls, if (s.showPrev || s.showPlay || s.showNext || (!compact && s.showOpen)) View.VISIBLE else View.GONE)
-            v.setViewVisibility(R.id.music_prev, if (s.showPrev) View.VISIBLE else View.GONE)
-            v.setViewVisibility(R.id.music_next, if (s.showNext) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.music_prev, if (s.showPrev && size.width >= 160f) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.music_next, if (s.showNext && size.width >= 160f) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.music_play, if (s.showPlay) View.VISIBLE else View.GONE)
             listOf(
                 R.id.music_prev to (hasControls && np!!.canPrev),
                 R.id.music_next to (hasControls && np!!.canNext),
             ).forEach { (id, enabled) ->
-                v.setInt(id, "setColorFilter", s.textColor)
-                v.setInt(id, "setImageAlpha", if (enabled) 255 else 90)
+                v.setInt(id, "setColorFilter", ColorUtil.opaque(s.buttonColor))
+                v.setInt(id, "setImageAlpha", if (enabled) 255 else 110)
             }
             v.setInt(R.id.music_play_bg, "setColorFilter", ColorUtil.opaque(s.buttonColor))
-            v.setInt(R.id.music_play_icon, "setColorFilter", ColorUtil.onColor(s.buttonColor))
+            val playIconColor = if (ColorUtil.isLight(s.buttonColor)) {
+                val c = ColorUtil.opaque(cardColor)
+                if (ColorUtil.isLight(c)) 0xFF1F1F1F.toInt() else c
+            } else {
+                0xFFFFFFFF.toInt()
+            }
+            v.setInt(R.id.music_play_icon, "setColorFilter", playIconColor)
             v.setImageViewResource(R.id.music_play_icon, if (np?.isPlaying == true) R.drawable.ic_pause else R.drawable.ic_play)
 
             if (hasControls) {
@@ -181,11 +175,10 @@ class MusicWidgetProvider : AppWidgetProvider() {
             return v
         }
 
-        private fun sourceName(s: MusicSettings, np: NowPlaying?): String = when {
-            np != null -> np.appLabel
-            s.source == MusicSource.YT_MUSIC -> "YouTube Music"
-            s.source == MusicSource.SPOTIFY -> "Spotify"
-            else -> "your music app"
+        private fun sourceName(s: MusicSettings): String = when (s.source) {
+            MusicSource.YT_MUSIC -> "YouTube Music"
+            MusicSource.SPOTIFY -> "Spotify"
+            MusicSource.ANY -> "your music app"
         }
     }
 }

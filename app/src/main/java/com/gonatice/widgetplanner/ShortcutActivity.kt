@@ -11,7 +11,7 @@ import android.widget.Toast
 
 /**
  * Invisible activity that widget buttons launch. Deciding the target at tap time means a
- * widget keeps working if Gmail / Spotify / Claude is installed or removed later.
+ * widget keeps working if Spotify / Claude is installed or removed later.
  * Starting another app from an activity also avoids background-launch restrictions
  * that apply to broadcast receivers.
  */
@@ -22,8 +22,6 @@ class ShortcutActivity : Activity() {
         val pkg = intent.getStringExtra(EXTRA_PACKAGE)
         val query = intent.getStringExtra(EXTRA_QUERY).orEmpty()
         when (intent.action) {
-            ACTION_GMAIL_INBOX -> Launch.gmailInbox(this)
-            ACTION_GMAIL_COMPOSE -> Launch.gmailCompose(this)
             ACTION_OPEN_APP -> if (pkg != null) Launch.appOrStore(this, pkg)
             ACTION_GOOGLE -> Launch.google(this, query)
             ACTION_CLAUDE -> Launch.claude(this, query)
@@ -34,8 +32,6 @@ class ShortcutActivity : Activity() {
     companion object {
         const val EXTRA_PACKAGE = "pkg"
         const val EXTRA_QUERY = "query"
-        const val ACTION_GMAIL_INBOX = "com.gonatice.widgetplanner.GMAIL_INBOX"
-        const val ACTION_GMAIL_COMPOSE = "com.gonatice.widgetplanner.GMAIL_COMPOSE"
         const val ACTION_OPEN_APP = "com.gonatice.widgetplanner.OPEN_APP"
         const val ACTION_GOOGLE = "com.gonatice.widgetplanner.GOOGLE"
         const val ACTION_CLAUDE = "com.gonatice.widgetplanner.CLAUDE"
@@ -44,7 +40,6 @@ class ShortcutActivity : Activity() {
 
 /** All outbound hand-offs, each with a fallback. Usable from any Activity context. */
 object Launch {
-    const val GMAIL = "com.google.android.gm"
     const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
     const val CLAUDE_APP = "com.anthropic.claude"
 
@@ -60,21 +55,6 @@ object Launch {
     private fun web(context: Context, url: String): Boolean = tryStart(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
     private fun launchIntent(context: Context, pkg: String): Intent? = context.packageManager.getLaunchIntentForPackage(pkg)
-
-    fun gmailInbox(context: Context) {
-        val ok = launchIntent(context, GMAIL)?.let { tryStart(context, it) } == true ||
-            tryStart(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)) ||
-            web(context, "https://mail.google.com/")
-        if (!ok) toast(context, "No email app or browser found")
-    }
-
-    fun gmailCompose(context: Context) {
-        val mailto = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-        val ok = tryStart(context, Intent(mailto).setPackage(GMAIL)) ||
-            tryStart(context, Intent.createChooser(mailto, "Compose email with")) ||
-            web(context, "https://mail.google.com/mail/?view=cm&fs=1")
-        if (!ok) toast(context, "No email app or browser found")
-    }
 
     fun appOrStore(context: Context, pkg: String) {
         val ok = launchIntent(context, pkg)?.let { tryStart(context, it) } == true ||

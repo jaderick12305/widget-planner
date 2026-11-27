@@ -13,47 +13,10 @@ import android.widget.RemoteViews
 import com.gonatice.widgetplanner.R
 import com.gonatice.widgetplanner.SearchActivity
 import com.gonatice.widgetplanner.ShortcutActivity
+import com.gonatice.widgetplanner.data.AppIcons
 import com.gonatice.widgetplanner.data.LookPainter
 import com.gonatice.widgetplanner.data.Prefs
 import com.gonatice.widgetplanner.data.WidgetLook
-
-/**
- * Gmail shortcuts. Works without any Google sign-in inside this app: the buttons simply
- * open Gmail (or a fallback) via ShortcutActivity, which decides at tap time what's installed.
- */
-class GmailWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { update(context, it, manager) }
-    }
-
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle?) {
-        update(context, id, manager)
-    }
-
-    companion object {
-        fun updateAll(context: Context) {
-            val m = AppWidgetManager.getInstance(context)
-            WidgetRefresher.ids(context, GmailWidgetProvider::class.java).forEach { update(context, it, m) }
-        }
-
-        fun update(context: Context, id: Int, manager: AppWidgetManager) {
-            val views = WidgetSizes.responsive(manager.getAppWidgetOptions(id), 180f, 50f) { build(context, it) }
-            manager.updateAppWidget(id, views)
-        }
-
-        private fun build(context: Context, size: SizeF): RemoteViews {
-            val v = RemoteViews(context.packageName, R.layout.widget_gmail)
-            LookPainter.card(v, R.id.gmail_root_bg, WidgetLook.global(context), 0xFF1C1F26.toInt(), 0.75f)
-            // Narrow widget: icons only. Tall widget: stack the buttons.
-            val labels = if (size.width >= 200f) View.VISIBLE else View.GONE
-            v.setViewVisibility(R.id.gmail_inbox_label, labels)
-            v.setViewVisibility(R.id.gmail_compose_label, labels)
-            v.setOnClickPendingIntent(R.id.gmail_inbox, WidgetIntents.shortcut(context, ShortcutActivity.ACTION_GMAIL_INBOX, 4001))
-            v.setOnClickPendingIntent(R.id.gmail_compose, WidgetIntents.shortcut(context, ShortcutActivity.ACTION_GMAIL_COMPOSE, 4002))
-            return v
-        }
-    }
-}
 
 /**
  * Search pill with a Google / Claude switch on the right. The switch is remembered per widget;
@@ -125,18 +88,27 @@ class SearchWidgetProvider : AppWidgetProvider() {
             val claude = mode(context, id) == SearchActivity.TARGET_CLAUDE
             LookPainter.pill(v, R.id.search_bg, WidgetLook.global(context), 0xFF1C1F26.toInt())
 
-            v.setImageViewResource(R.id.search_icon, if (claude) R.drawable.ic_spark else R.drawable.ic_search)
-            v.setTextViewText(R.id.search_label, context.getString(if (claude) R.string.ask_claude else R.string.search_google))
-            v.setViewVisibility(R.id.search_label, if (size.width >= 170f) View.VISIBLE else View.GONE)
+            val googleIcon = AppIcons.google(context)
+            val claudeIcon = AppIcons.bitmap(context, AppIcons.CLAUDE)
 
-            // Segmented switch: selected side is a white chip with dark text.
-            val wide = size.width >= 290f
-            v.setTextViewText(R.id.search_opt_google, if (wide) "Google" else "G")
-            v.setTextViewText(R.id.search_opt_claude, if (wide) "Claude" else "✦")
-            v.setInt(R.id.search_opt_google, "setBackgroundResource", if (claude) 0 else R.drawable.chip_on)
-            v.setInt(R.id.search_opt_claude, "setBackgroundResource", if (claude) R.drawable.chip_on else 0)
-            v.setTextColor(R.id.search_opt_google, if (claude) 0xE6FFFFFF.toInt() else 0xFF1F1F1F.toInt())
-            v.setTextColor(R.id.search_opt_claude, if (claude) 0xFF1F1F1F.toInt() else 0xE6FFFFFF.toInt())
+            // Left icon follows the selected engine (real app icon when installed).
+            val leftIcon = if (claude) claudeIcon else googleIcon
+            if (leftIcon != null) v.setImageViewBitmap(R.id.search_icon, leftIcon)
+            else v.setImageViewResource(R.id.search_icon, if (claude) R.drawable.ic_spark else R.drawable.ic_search)
+            v.setTextViewText(R.id.search_label, context.getString(if (claude) R.string.ask_claude else R.string.search_google))
+            v.setViewVisibility(R.id.search_label, if (size.width >= 180f) View.VISIBLE else View.GONE)
+
+            // Switch: both app icons; the selected one sits on a white thumb, the other is dimmed.
+            if (googleIcon != null) v.setImageViewBitmap(R.id.search_opt_google, googleIcon)
+            if (claudeIcon != null) v.setImageViewBitmap(R.id.search_opt_claude, claudeIcon)
+            v.setInt(R.id.search_opt_google, "setBackgroundResource", if (claude) 0 else R.drawable.switch_thumb)
+            v.setInt(R.id.search_opt_claude, "setBackgroundResource", if (claude) R.drawable.switch_thumb else 0)
+            v.setInt(R.id.search_opt_google, "setImageAlpha", if (claude) 140 else 255)
+            v.setInt(R.id.search_opt_claude, "setImageAlpha", if (claude) 255 else 140)
+            // Very narrow: keep just the selected engine in the switch.
+            val tiny = size.width < 150f
+            v.setViewVisibility(R.id.search_opt_google, if (tiny && claude) View.GONE else View.VISIBLE)
+            v.setViewVisibility(R.id.search_opt_claude, if (tiny && !claude) View.GONE else View.VISIBLE)
 
             v.setOnClickPendingIntent(
                 R.id.search_bar,

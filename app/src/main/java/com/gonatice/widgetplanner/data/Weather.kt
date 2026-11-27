@@ -49,6 +49,9 @@ data class WeatherSettings(
     val sky: Boolean = true,
 )
 
+/** One day of the forecast. */
+data class DayForecast(val date: java.time.LocalDate, val code: Int, val highC: Double, val lowC: Double)
+
 /** Last successful forecast. Temperatures are stored in °C and converted for display. */
 data class Forecast(
     val place: String,
@@ -60,6 +63,8 @@ data class Forecast(
     val isDay: Boolean = true,
     /** True when [place] came from the device location (widget shows a pin). */
     val fromLocation: Boolean = false,
+    /** Today first, then the next days (up to 5). */
+    val days: List<DayForecast> = emptyList(),
 )
 
 data class WeatherStatus(val forecast: Forecast?, val lastAttemptFailed: Boolean, val message: String?)
@@ -95,6 +100,19 @@ object WeatherCodes {
         71, 73, 75, 77, 85, 86 -> "snow"
         95, 96, 99 -> "storm"
         else -> if (isDay) "clear" else "night"
+    }
+
+    /** Vector icon for a WMO code (night-aware). */
+    fun iconRes(code: Int, isDay: Boolean = true): Int = when (code) {
+        0 -> if (isDay) com.gonatice.widgetplanner.R.drawable.wx_clear else com.gonatice.widgetplanner.R.drawable.wx_night
+        1, 2 -> if (isDay) com.gonatice.widgetplanner.R.drawable.wx_partly else com.gonatice.widgetplanner.R.drawable.wx_partly_night
+        3 -> com.gonatice.widgetplanner.R.drawable.wx_cloudy
+        45, 48 -> com.gonatice.widgetplanner.R.drawable.wx_fog
+        51, 53, 55, 56, 57 -> com.gonatice.widgetplanner.R.drawable.wx_drizzle
+        61, 63, 65, 66, 67, 80, 81, 82 -> com.gonatice.widgetplanner.R.drawable.wx_rain
+        71, 73, 75, 77, 85, 86 -> com.gonatice.widgetplanner.R.drawable.wx_snow
+        95, 96, 99 -> com.gonatice.widgetplanner.R.drawable.wx_storm
+        else -> com.gonatice.widgetplanner.R.drawable.wx_cloudy
     }
 
     /** Glyph used in the in-app preview and widget (night-aware for clear skies). */
@@ -157,9 +175,14 @@ object WeatherRepository {
         val raw = Prefs.get(context).getString(KEY_CACHE, null) ?: return null
         return try {
             val o = JSONObject(raw)
+            val arr = o.optJSONArray("days")
+            val days = if (arr == null) emptyList() else (0 until arr.length()).map { i ->
+                val d = arr.getJSONObject(i)
+                DayForecast(java.time.LocalDate.parse(d.getString("d")), d.getInt("c"), d.getDouble("hi"), d.getDouble("lo"))
+            }
             Forecast(
                 o.getString("place"), o.getDouble("t"), o.getDouble("hi"), o.getDouble("lo"), o.getInt("code"), o.getLong("at"),
-                o.optBoolean("day", true), o.optBoolean("fromLoc", false),
+                o.optBoolean("day", true), o.optBoolean("fromLoc", false), days,
             )
         } catch (e: Exception) {
             null
@@ -169,6 +192,7 @@ object WeatherRepository {
     private fun saveCache(context: Context, f: Forecast) {
         val o = JSONObject().put("place", f.place).put("t", f.tempC).put("hi", f.highC).put("lo", f.lowC).put("code", f.code)
             .put("at", f.fetchedAt).put("day", f.isDay).put("fromLoc", f.fromLocation)
+            .put("days", org.json.JSONArray(f.days.map { JSONObject().put("d", it.date.toString()).put("c", it.code).put("hi", it.highC).put("lo", it.lowC) }))
         Prefs.get(context).edit().putString(KEY_CACHE, o.toString()).putBoolean(KEY_FAILED, false).apply()
     }
 
@@ -216,22 +240,36 @@ object WeatherRepository {
                 lastSavedLocation(context)?.let { (la, lo, p) -> lat = la; lon = lo; place = p; fromLocation = true }
             }
         }
+        // No permission / location off: approximate city from the internet connection,
+        // unless the user picked a city manually.
+        if (lat == null && s.useDeviceLocation && s.city == null) {
+            ipLocation()?.let { (la, lo, p) -> lat = la; lon = lo; place = p; fromLocation = true }
+        }
         if (lat == null) s.city?.let { lat = it.lat; lon = it.lon; place = it.name }
+        if (lat == null) ipLocation()?.let { (la, lo, p) -> lat = la; lon = lo; place = p; fromLocation = true }
         val la = lat
         val lo = lon
         if (la == null || lo == null) {
-            _status.value = WeatherStatus(cached(context), false, "Allow location or choose a city")
+            _status.value = WeatherStatus(cached(context), true, "No connection — couldn't find your location")
             return@withContext false
         }
 
         try {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo" +
-                "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min" +
-                "&timezone=auto&forecast_days=1"
+                "&current=temperature_2m,weather_code,is_day" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5"
             val o = JSONObject(httpGet(url))
             val cur = o.getJSONObject("current")
             val daily = o.getJSONObject("daily")
+            val dt = daily.getJSONArray("time")
+            val dc = daily.getJSONArray("weather_code")
+            val dmax = daily.getJSONArray("temperature_2m_max")
+            val dmin = daily.getJSONArray("temperature_2m_min")
+            val days = (0 until dt.length()).map { i ->
+                DayForecast(java.time.LocalDate.parse(dt.getString(i)), dc.getInt(i), dmax.getDouble(i), dmin.getDouble(i))
+            }
             val f = Forecast(
+                days = days,
                 place = place ?: "",
                 tempC = cur.getDouble("temperature_2m"),
                 highC = daily.getJSONArray("temperature_2m_max").getDouble(0),
@@ -263,6 +301,15 @@ object WeatherRepository {
             val r = arr.getJSONObject(i)
             City(r.getString("name"), r.optString("admin1"), r.optString("country"), r.getDouble("latitude"), r.getDouble("longitude"))
         }
+    }
+
+    /** Approximate location from the network (no permission needed). ipwho.is: free, HTTPS, no key. */
+    private fun ipLocation(): Triple<Double, Double, String>? = try {
+        val o = JSONObject(httpGet("https://ipwho.is/?fields=success,city,latitude,longitude"))
+        if (o.optBoolean("success", false)) Triple(o.getDouble("latitude"), o.getDouble("longitude"), o.optString("city", "Near you"))
+        else null
+    } catch (e: Exception) {
+        null
     }
 
     private fun httpGet(url: String): String {

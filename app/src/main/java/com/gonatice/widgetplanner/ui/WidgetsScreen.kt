@@ -97,11 +97,11 @@ import kotlinx.coroutines.launch
 
 private fun blurb(kind: WidgetKind) = when (kind) {
     WidgetKind.CLOCK -> "Resizable clock. Each clock keeps its own font, colours and format."
-    WidgetKind.PLANNER -> "The rest of today's events. Tap it to open the planner."
+    WidgetKind.PLANNER -> "The rest of today's events, calendar style. Tap it to open the planner."
+    WidgetKind.UPNEXT -> "What's on now and what's next, then a table of the week ahead. Resizes from one line to a full table."
     WidgetKind.MUSIC -> "Song, artist, album art and controls for Spotify or YouTube Music."
-    WidgetKind.GMAIL -> "Open Inbox and Compose Email. No sign-in needed in this app."
     WidgetKind.WEATHER -> "City, temperature, conditions and today's high/low."
-    WidgetKind.SEARCH -> "Search Google or ask Claude from the home screen."
+    WidgetKind.SEARCH -> "Frosted search bar. Tap the icons on the right to switch between Google and Claude."
 }
 
 @Composable
@@ -142,12 +142,12 @@ private fun LookPicker(look: WidgetLook, onPick: (WidgetLook) -> Unit) {
     Column {
         Text("Widget look", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WidgetLook.values().forEach { l ->
+            WidgetLook.cardLooks.forEach { l ->
                 androidx.compose.material3.FilterChip(selected = look == l, onClick = { onPick(l) }, label = { Text(l.label) })
             }
         }
         Text(
-            "Applies to the planner, Gmail and search widgets (and weather when Sky is off). Clocks and music have their own style.",
+            "Applies to the planner, Up next and search widgets (and weather when Sky is off). Clocks and music have their own style.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -167,7 +167,7 @@ private fun WidgetCard(kind: WidgetKind, onCustomize: () -> Unit, onHelp: () -> 
             Text(blurb(kind), style = MaterialTheme.typography.bodyMedium)
             WallpaperBox(Modifier.fillMaxWidth().height(210.dp)) { WidgetPreview(kind) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onCustomize) { Text(if (kind == WidgetKind.GMAIL || kind == WidgetKind.SEARCH || kind == WidgetKind.PLANNER) "Details" else "Customize") }
+                Button(onClick = onCustomize) { Text(if (kind == WidgetKind.SEARCH || kind == WidgetKind.PLANNER || kind == WidgetKind.UPNEXT) "Details" else "Customize") }
                 PinButton(kind, onHelp)
             }
         }
@@ -224,11 +224,11 @@ fun WidgetPreview(kind: WidgetKind) {
     when (kind) {
         WidgetKind.CLOCK -> ClockPreview(ClockStore.pending(context) ?: ClockSettings(), 220f, 120f)
         WidgetKind.PLANNER -> PlannerWidgetPreview(look)
+        WidgetKind.UPNEXT -> UpNextWidgetPreview(look)
         WidgetKind.MUSIC -> {
             val np by MusicControl.state.collectAsStateWithLifecycle()
             MusicCard(np, MusicSettings.load(context), interactive = false)
         }
-        WidgetKind.GMAIL -> GmailWidgetPreview(look)
         WidgetKind.WEATHER -> WeatherWidgetPreview(look)
         WidgetKind.SEARCH -> SearchWidgetPreview(look)
     }
@@ -265,8 +265,8 @@ fun WidgetDetailScreen(kindName: String, navigate: (String) -> Unit) {
             SectionCard("About") {
                 Text(blurb(kind))
                 when (kind) {
-                    WidgetKind.GMAIL -> Text("Open Inbox launches Gmail; if Gmail isn't installed it opens your email app or mail.google.com. Compose opens a new Gmail message (or any email app, or the Gmail website).")
                     WidgetKind.SEARCH -> Text("Tap the switch on the right of the widget to flip between Google and Claude (each search widget remembers its own choice). Tap the bar to type: Google searches in the Google app or browser; Claude opens claude.ai with your question, or just the Claude app when the box is empty.")
+                    WidgetKind.UPNEXT -> Text("Shows NOW with the time left, or UP NEXT with a countdown, then upcoming events for 7 days. It refreshes after every planner change, every 30 minutes, and around when events start and end.")
                     WidgetKind.PLANNER -> Text("Shows events that haven't finished yet today, refreshed whenever you edit the planner and at least every 30 minutes.")
                     else -> {}
                 }
@@ -443,7 +443,7 @@ private fun MusicSettingsScreen(onBack: () -> Unit, onHelp: () -> Unit) {
             SwitchRow("Previous", s.showPrev, { update(s.copy(showPrev = it)) })
             SwitchRow("Play / pause", s.showPlay, { update(s.copy(showPlay = it)) })
             SwitchRow("Next", s.showNext, { update(s.copy(showNext = it)) })
-            SwitchRow("Open-app button", s.showOpen, { update(s.copy(showOpen = it)) })
+            SwitchRow("Spotify / YT Music switch (app icon)", s.showSwitch, { update(s.copy(showSwitch = it)) })
         }
         SectionCard("Colours") {
             ColorPicker(

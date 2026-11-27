@@ -173,6 +173,10 @@ fun GlassCard(
 ) {
     val shape = RoundedCornerShape(corner)
     val a = if (look == com.gonatice.widgetplanner.data.WidgetLook.SOLID) alpha else 0.35f + alpha * 0.65f
+    if (look == com.gonatice.widgetplanner.data.WidgetLook.CLEAR) {
+        Box(modifier, contentAlignment = Alignment.Center) { content() }
+        return
+    }
     val brush = when (look) {
         com.gonatice.widgetplanner.data.WidgetLook.GLASS -> androidx.compose.ui.graphics.Brush.linearGradient(
             listOf(Color.White.copy(alpha = 0.30f * a), Color.White.copy(alpha = 0.15f * a), Color.White.copy(alpha = 0.08f * a))
@@ -180,12 +184,12 @@ fun GlassCard(
         com.gonatice.widgetplanner.data.WidgetLook.SMOKED -> androidx.compose.ui.graphics.Brush.linearGradient(
             listOf(Color(0xFF202430).copy(alpha = 0.65f * a), Color(0xFF0E1016).copy(alpha = 0.55f * a))
         )
-        com.gonatice.widgetplanner.data.WidgetLook.SOLID -> androidx.compose.ui.graphics.SolidColor(Color(ColorUtil.withAlpha(solidColor, a)))
+        else -> androidx.compose.ui.graphics.SolidColor(Color(ColorUtil.withAlpha(solidColor, a)))
     }
     val edge = when (look) {
         com.gonatice.widgetplanner.data.WidgetLook.GLASS -> Color.White.copy(alpha = 0.35f)
         com.gonatice.widgetplanner.data.WidgetLook.SMOKED -> Color.White.copy(alpha = 0.2f)
-        com.gonatice.widgetplanner.data.WidgetLook.SOLID -> Color.Transparent
+        else -> Color.Transparent
     }
     Box(
         modifier.clip(shape).background(brush).border(1.dp, edge, shape),

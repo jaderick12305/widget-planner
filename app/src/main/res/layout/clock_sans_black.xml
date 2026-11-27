@@ -28,8 +28,8 @@
             android:layout_marginBottom="2dp"
             android:fontFamily="sans-serif-black"
             android:textStyle="normal"
-            android:format12Hour="EEEE, d MMMM"
-            android:format24Hour="EEEE, d MMMM"
+            android:format12Hour="EEE, MMM d"
+            android:format24Hour="EEE, MMM d"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:shadowColor="#40000000"
@@ -55,9 +55,9 @@
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.02"
                 android:maxLines="1"
-                android:shadowColor="#4D000000"
+                android:shadowColor="#1F000000"
                 android:shadowDy="2"
-                android:shadowRadius="10"
+                android:shadowRadius="6"
                 android:textColor="#FFFFFFFF"
                 android:textSize="48sp" />
 

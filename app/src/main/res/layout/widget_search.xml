@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Search pill. Tap the bar to search; tap the switch on the right to flip Google <-> Claude. -->
+<!-- Frosted search pill. Left: icon of the selected engine. Right: Google / Claude switch
+     showing the real app icons; tap it to flip. Tap the bar to search. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/search_root"
     android:layout_width="match_parent"
@@ -31,61 +32,49 @@
             android:paddingEnd="8dp">
             <ImageView
                 android:id="@+id/search_icon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_search" />
             <TextView
                 android:id="@+id/search_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="12dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:shadowColor="#33000000"
-                android:shadowDy="1"
-                android:shadowRadius="4"
                 android:text="@string/search_google"
-                android:textColor="#F2FFFFFF"
-                android:textSize="16sp" />
+                android:textColor="#D9FFFFFF"
+                android:textSize="17sp" />
         </LinearLayout>
 
-        <!-- Segmented switch -->
         <LinearLayout
             android:id="@+id/search_toggle"
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:background="@drawable/chip_track"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/switch_track"
             android:contentDescription="Switch between Google and Claude"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="3dp">
-            <TextView
+            <ImageView
                 android:id="@+id/search_opt_google"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="@drawable/chip_on"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:minWidth="40dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="Google"
-                android:textColor="#FF1F1F1F"
-                android:textSize="13sp" />
-            <TextView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/switch_thumb"
+                android:contentDescription="Google"
+                android:padding="5dp"
+                android:src="@drawable/ic_search" />
+            <ImageView
                 android:id="@+id/search_opt_claude"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:minWidth="40dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="Claude"
-                android:textColor="#E6FFFFFF"
-                android:textSize="13sp" />
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="2dp"
+                android:contentDescription="Claude"
+                android:padding="5dp"
+                android:src="@drawable/ic_spark" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

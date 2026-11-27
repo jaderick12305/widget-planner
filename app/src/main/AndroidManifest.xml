@@ -11,15 +11,11 @@
 
     <!-- Android 11+ package visibility: apps and intents the widgets hand off to. -->
     <queries>
-        <package android:name="com.google.android.gm" />
         <package android:name="com.spotify.music" />
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="com.anthropic.claude" />
-        <intent>
-            <action android:name="android.intent.action.SENDTO" />
-            <data android:scheme="mailto" />
-        </intent>
+        <package android:name="com.android.chrome" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
@@ -59,7 +55,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Invisible hand-off activity used by widget buttons (Gmail, music fallback, Google, Claude). -->
+        <!-- Invisible hand-off activity used by widget buttons (music fallback, Google, Claude). -->
         <activity
             android:name=".ShortcutActivity"
             android:exported="false"
@@ -103,6 +99,18 @@
         </receiver>
 
         <receiver
+            android:name=".widget.UpNextWidgetProvider"
+            android:exported="true"
+            android:label="@string/upnext_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/upnext_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.MusicWidgetProvider"
             android:exported="true"
             android:label="@string/music_widget_label">
@@ -114,17 +122,6 @@
                 android:resource="@xml/music_widget_info" />
         </receiver>
 
-        <receiver
-            android:name=".widget.GmailWidgetProvider"
-            android:exported="true"
-            android:label="@string/gmail_widget_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/gmail_widget_info" />
-        </receiver>
 
         <receiver
             android:name=".widget.WeatherWidgetProvider"

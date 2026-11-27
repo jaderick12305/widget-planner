@@ -31,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gonatice.widgetplanner.data.Prefs
+import com.gonatice.widgetplanner.data.WeatherRepository
+import kotlinx.coroutines.launch
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -51,6 +54,24 @@ fun AppRoot(deepLink: Pair<String, Int>?, onDeepLinkHandled: () -> Unit) {
     var route by rememberSaveable { mutableStateOf("dashboard") }
     val plannerVm: PlannerViewModel = viewModel()
 
+    // First launch: ask once for approximate location so weather can follow you.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val locationAsk = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        scope.launch { WeatherRepository.refresh(context) }
+    }
+    LaunchedEffect(Unit) {
+        val prefs = Prefs.get(context)
+        if (!prefs.getBoolean("asked_location", false) && WeatherRepository.settings(context).useDeviceLocation &&
+            !WeatherRepository.hasLocationPermission(context)
+        ) {
+            prefs.edit().putBoolean("asked_location", true).apply()
+            locationAsk.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
+
     LaunchedEffect(deepLink) {
         val link = deepLink ?: return@LaunchedEffect
         route = when (link.first) {
@@ -65,7 +86,11 @@ fun AppRoot(deepLink: Pair<String, Int>?, onDeepLinkHandled: () -> Unit) {
 
     val topLevel = route.substringBefore('/')
     BackHandler(enabled = route.contains('/')) {
-        route = if (route.startsWith("clock/")) "widget/CLOCK" else "widgets"
+        route = when {
+            route.startsWith("clock/") -> "widget/CLOCK"
+            route.startsWith("planner/") -> "planner"
+            else -> "widgets"
+        }
     }
     BackHandler(enabled = !route.contains('/') && route != "dashboard") { route = "dashboard" }
 
@@ -81,7 +106,8 @@ fun AppRoot(deepLink: Pair<String, Int>?, onDeepLinkHandled: () -> Unit) {
             Box(mod) {
                 when {
                     route == "dashboard" -> DashboardScreen(twoColumns = !compact, navigate = navigate)
-                    route == "planner" -> PlannerScreen(plannerVm, compact)
+                    route == "planner" -> PlannerScreen(plannerVm, compact, onImport = { route = "planner/import" })
+                    route == "planner/import" -> ImportScreen(onBack = { route = "planner" }, onDone = { route = "planner" })
                     route == "widgets" -> WidgetsScreen(twoColumns = !compact, navigate = navigate)
                     route.startsWith("widget/") -> WidgetDetailScreen(route.substringAfter('/'), navigate)
                     route.startsWith("clock/") -> ClockEditRoute(route.substringAfter('/'), navigate)

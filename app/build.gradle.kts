@@ -12,8 +12,8 @@ android {
         applicationId = "com.gonatice.widgetplanner"
         minSdk = 26          // Android 8.0: needed for in-app widget pinning
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     // Fixed debug key (debug-only, not secret) so every GitHub build is signed the same way
@@ -68,6 +68,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // On-device text recognition (bundled model, works offline) for importing schedule photos / PDFs.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     testImplementation("junit:junit:4.13.2")
 }

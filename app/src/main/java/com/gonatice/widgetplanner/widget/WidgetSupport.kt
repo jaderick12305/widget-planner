@@ -20,8 +20,8 @@ import com.gonatice.widgetplanner.data.ClockStore
 enum class WidgetKind(val title: String, val provider: Class<out AppWidgetProvider>) {
     CLOCK("Clock", ClockWidgetProvider::class.java),
     PLANNER("Today's plan", PlannerWidgetProvider::class.java),
+    UPNEXT("Up next", UpNextWidgetProvider::class.java),
     MUSIC("Music", MusicWidgetProvider::class.java),
-    GMAIL("Gmail shortcuts", GmailWidgetProvider::class.java),
     WEATHER("Weather", WeatherWidgetProvider::class.java),
     SEARCH("Google + Claude search", SearchWidgetProvider::class.java),
 }
@@ -82,7 +82,7 @@ object WidgetIntents {
         return PendingIntent.getActivity(context, requestCode, intent, FLAGS)
     }
 
-    /** Hands off to another app (Gmail, music, Google, Claude) via the invisible ShortcutActivity. */
+    /** Hands off to another app (music, Google, Claude) via the invisible ShortcutActivity. */
     fun shortcut(context: Context, action: String, requestCode: Int, pkg: String? = null): PendingIntent {
         val intent = Intent(context, ShortcutActivity::class.java)
             .setAction(action)
@@ -139,8 +139,8 @@ object WidgetRefresher {
     fun refreshAll(context: Context) {
         ClockWidgetProvider.updateAll(context)
         PlannerWidgetProvider.updateAll(context)
+        UpNextWidgetProvider.updateAll(context)
         MusicWidgetProvider.updateAll(context)
-        GmailWidgetProvider.updateAll(context)
         WeatherWidgetProvider.updateAll(context)
         SearchWidgetProvider.updateAll(context)
     }

@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gonatice.widgetplanner.Launch
+import com.gonatice.widgetplanner.data.AppIcons
 import com.gonatice.widgetplanner.data.ArtColors
 import com.gonatice.widgetplanner.data.ColorUtil
 import com.gonatice.widgetplanner.data.PlannerRepository
@@ -139,7 +141,10 @@ fun WeatherWidgetPreview(look: WidgetLook) {
             Text(f?.let { WeatherCodes.tempShort(it.tempC, s.fahrenheit) } ?: "--", style = shadowed(46, FontWeight.Light).copy(letterSpacing = (-0.03).em))
             Spacer(Modifier.weight(1f))
             if (f != null) {
-                Text(WeatherCodes.icon(f.code, f.isDay), fontSize = 18.sp)
+                Image(
+                    androidx.compose.ui.res.painterResource(WeatherCodes.iconRes(f.code, f.isDay)), null,
+                    modifier = Modifier.size(26.dp),
+                )
                 Text(WeatherCodes.describe(f.code).first, style = shadowed(13, FontWeight.Medium))
                 Text("H:${WeatherCodes.tempShort(f.highC, s.fahrenheit)}  L:${WeatherCodes.tempShort(f.lowC, s.fahrenheit)}", style = shadowed(13))
             } else {
@@ -162,7 +167,12 @@ fun WeatherWidgetPreview(look: WidgetLook) {
 fun SearchWidgetPreview(look: WidgetLook, interactive: Boolean = false) {
     val context = LocalContext.current
     var claude by remember { mutableStateOf(false) }
-    GlassCard(look, Modifier.widthIn(max = 380.dp).fillMaxWidth().height(56.dp), corner = 28.dp) {
+    val googleIcon = remember { AppIcons.google(context) }
+    val claudeIcon = remember { AppIcons.bitmap(context, AppIcons.CLAUDE) }
+    Box(
+        Modifier.widthIn(max = 420.dp).fillMaxWidth().height(54.dp).clip(CircleShape)
+            .background(White.copy(alpha = 0.25f)).border(1.dp, White.copy(alpha = 0.14f), CircleShape),
+    ) {
         Row(Modifier.fillMaxSize().padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier.weight(1f).fillMaxHeight()
@@ -170,40 +180,73 @@ fun SearchWidgetPreview(look: WidgetLook, interactive: Boolean = false) {
                     .padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(if (claude) Icons.Filled.Star else Icons.Filled.Search, null, tint = White, modifier = Modifier.size(22.dp))
-                Text(if (claude) "Ask Claude" else "Search Google", style = shadowed(16), modifier = Modifier.padding(start = 10.dp))
+                Logo(if (claude) claudeIcon else googleIcon, claude, 24)
+                Text(if (claude) "Ask Claude" else "Search Google", color = White.copy(alpha = 0.85f), fontSize = 17.sp, modifier = Modifier.padding(start = 12.dp))
             }
-            Row(Modifier.fillMaxHeight().clip(CircleShape).background(Color.Black.copy(alpha = 0.2f)).padding(3.dp)) {
-                listOf(false to "Google", true to "Claude").forEach { (isClaude, label) ->
+            Row(Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.15f)).padding(3.dp)) {
+                listOf(false, true).forEach { isClaude ->
                     val on = claude == isClaude
                     Box(
-                        Modifier.fillMaxHeight().clip(CircleShape)
+                        Modifier.size(34.dp).clip(CircleShape)
                             .background(if (on) White.copy(alpha = 0.95f) else Color.Transparent)
                             .clickable { claude = isClaude }
-                            .padding(horizontal = 12.dp),
+                            .padding(5.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, color = if (on) Color(0xFF1F1F1F) else White, fontSize = 13.sp, fontWeight = FontWeight.Medium) }
+                    ) {
+                        Box(Modifier.alpha(if (on) 1f else 0.55f)) { Logo(if (isClaude) claudeIcon else googleIcon, isClaude, 24) }
+                    }
                 }
             }
         }
     }
 }
 
-// ------------------------------------------------------------------ gmail
+@Composable
+private fun Logo(bmp: Bitmap?, fallbackClaude: Boolean, size: Int) {
+    if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.size(size.dp).clip(CircleShape))
+    else Icon(if (fallbackClaude) Icons.Filled.Star else Icons.Filled.Search, null, tint = White, modifier = Modifier.size(size.dp))
+}
+
+// ------------------------------------------------------------------ up next
 
 @Composable
-fun GmailWidgetPreview(look: WidgetLook) {
-    GlassCard(look, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(64.dp)) {
-        Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(Icons.Filled.Email to "Open Inbox", Icons.Filled.Edit to "Compose Email").forEach { (icon, label) ->
-                Row(
-                    Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(White.copy(alpha = 0.18f))
-                        .border(1.dp, White.copy(alpha = 0.2f), CircleShape),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(icon, null, tint = White, modifier = Modifier.size(18.dp))
-                    Text(label, style = shadowed(14, FontWeight.Medium), modifier = Modifier.padding(start = 8.dp), maxLines = 1)
+fun UpNextWidgetPreview(look: WidgetLook) {
+    val context = LocalContext.current
+    val events by PlannerRepository.get(context).events.collectAsStateWithLifecycle()
+    val use24h by PlannerRepository.get(context).use24h.collectAsStateWithLifecycle()
+    val items = remember(events) { com.gonatice.widgetplanner.widget.UpNextWidgetProvider.upcoming(context) }
+    val now = java.time.LocalDateTime.now()
+    fun t(x: java.time.LocalDateTime) = Schedule.formatMinute(x.hour * 60 + x.minute, use24h)
+    fun day(x: java.time.LocalDateTime) = when (x.toLocalDate()) {
+        now.toLocalDate() -> "Today"
+        now.toLocalDate().plusDays(1) -> "Tomorrow"
+        else -> x.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+    }
+    GlassCard(look, Modifier.widthIn(max = 380.dp).fillMaxWidth().height(200.dp)) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            val hero = items.firstOrNull()
+            val ongoing = hero != null && !hero.start.isAfter(now)
+            Text(if (ongoing) "NOW" else "UP NEXT", color = Color(0xFFFF453A), fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.06.em)
+            if (hero == null) {
+                Text("Nothing coming up this week", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            } else {
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(5.dp).height(40.dp).clip(RoundedCornerShape(3.dp)).background(Color(hero.color)))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(hero.title, style = shadowed(18, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (ongoing) "Until ${t(hero.end)}" else "${day(hero.start)} · ${t(hero.start)} – ${t(hero.end)}", color = Dim, fontSize = 13.sp)
+                    }
+                }
+                Box(Modifier.padding(top = 10.dp, bottom = 2.dp).fillMaxWidth().height(1.dp).background(White.copy(alpha = 0.2f)))
+                items.drop(1).take(3).forEach { it ->
+                    Row(Modifier.padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t(it.start), color = White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(64.dp))
+                        Box(Modifier.width(4.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(Color(it.color)))
+                        Spacer(Modifier.width(8.dp))
+                        Text(it.title, color = White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(day(it.start), color = Dim, fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -212,93 +255,70 @@ fun GmailWidgetPreview(look: WidgetLook) {
 
 // ------------------------------------------------------------------ music
 
-/** Spotify-style card used on the dashboard and as the music widget preview. */
+/** Music card (matches the widget): tinted card, big art, title/artist, controls, app-icon switch. */
 @Composable
 fun MusicCard(np: NowPlaying?, s: MusicSettings, interactive: Boolean, onToggleSource: () -> Unit = {}) {
     val context = LocalContext.current
-    val artColor = remember(np?.art, s.bgColor) { ArtColors.dominant(np?.art, ColorUtil.opaque(s.bgColor)) }
+    val tint = remember(np?.art, s.bgColor) { ArtColors.muted(np?.art, ColorUtil.opaque(s.bgColor)) }
+    val sourceIcon = remember(s.source, np?.packageName) { AppIcons.bitmap(context, MusicControl.sourcePackage(s, np)) }
     val fg = Color(s.textColor)
     val shape = RoundedCornerShape(26.dp)
-    val base = Modifier.widthIn(max = 420.dp).fillMaxWidth().height(150.dp)
+    val base = Modifier.widthIn(max = 460.dp).fillMaxWidth().height(150.dp)
+    val open = { Launch.appOrStore(context, MusicControl.fallbackPackage(context, s, np)) }
     val content: @Composable () -> Unit = {
-        Row(Modifier.fillMaxSize().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().padding(16.dp)) {
             if (s.showArt) {
-                ArtBox(np?.art, fg, 122)
-                Spacer(Modifier.width(14.dp))
+                ArtBox(np?.art, fg, 118)
+                Spacer(Modifier.width(18.dp))
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (np != null) "NOW PLAYING" else (if (s.source == MusicSource.YT_MUSIC) "YOUTUBE MUSIC" else "SPOTIFY"),
-                        color = fg.copy(alpha = 0.7f), fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.08.em,
-                        modifier = Modifier.weight(1f), maxLines = 1,
-                    )
-                    SourceSwitch(s, np, onToggleSource)
-                }
-                Text(
-                    np?.title ?: "Nothing playing", color = fg, fontSize = 17.sp, fontWeight = FontWeight.Black,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
-                )
-                Text(np?.artist ?: "Tap ▶ to open the app", color = fg.copy(alpha = 0.72f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(np?.title ?: "Nothing playing", color = fg.copy(alpha = 0.95f), fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                Text(np?.artist ?: "Tap ▶ to start music", color = fg.copy(alpha = 0.7f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val open = { Launch.appOrStore(context, MusicControl.fallbackPackage(context, s, np)) }
-                    if (s.showPrev) Ctl("⏮", fg, np?.canPrev == true && interactive) { MusicControl.send(context, MusicControl.ACTION_PREV) }
+                    val btn = Color(s.buttonColor)
+                    if (s.showPrev) Ctl("⏮", btn, np?.canPrev == true && interactive) { MusicControl.send(context, MusicControl.ACTION_PREV) }
                     if (s.showPlay) {
                         Box(
-                            Modifier.padding(horizontal = 10.dp).size(44.dp).clip(CircleShape).background(Color(s.buttonColor))
+                            Modifier.padding(horizontal = 14.dp).size(54.dp).clip(CircleShape).background(btn)
                                 .then(if (interactive) Modifier.clickable { if (!MusicControl.send(context, MusicControl.ACTION_PLAY_PAUSE)) open() } else Modifier),
                             contentAlignment = Alignment.Center,
-                        ) { Text(if (np?.isPlaying == true) "⏸" else "▶", color = Color(ColorUtil.onColor(s.buttonColor)), fontSize = 18.sp) }
+                        ) { Text(if (np?.isPlaying == true) "⏸" else "▶", color = if (ColorUtil.isLight(s.buttonColor)) Color(tint) else White, fontSize = 22.sp) }
                     }
-                    if (s.showNext) Ctl("⏭", fg, np?.canNext == true && interactive) { MusicControl.send(context, MusicControl.ACTION_NEXT) }
-                    Spacer(Modifier.weight(1f))
-                    if (s.showOpen) Ctl("♪", fg, interactive) { open() }
+                    if (s.showNext) Ctl("⏭", btn, np?.canNext == true && interactive) { MusicControl.send(context, MusicControl.ACTION_NEXT) }
+                }
+            }
+            if (s.showSwitch) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(White.copy(alpha = 0.2f)).clickable(onClick = onToggleSource),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (sourceIcon != null) Image(sourceIcon.asImageBitmap(), "Switch Spotify / YouTube Music", Modifier.fillMaxSize().padding(2.dp).clip(CircleShape))
+                    else Icon(Icons.Filled.PlayArrow, "Switch player", tint = fg)
                 }
             }
         }
     }
     when (s.background) {
-        MusicBackground.ART, MusicBackground.SOLID -> Box(
-            base.clip(shape)
-                .background(Color(if (s.background == MusicBackground.ART) artColor else ColorUtil.withAlpha(s.bgColor, s.bgAlpha)))
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))))
-        ) { content() }
+        MusicBackground.ART -> Box(base.clip(shape).background(Color(tint).copy(alpha = s.bgAlpha))) { content() }
+        MusicBackground.SOLID -> Box(base.clip(shape).background(Color(ColorUtil.withAlpha(s.bgColor, s.bgAlpha)))) { content() }
         MusicBackground.GLASS -> GlassCard(WidgetLook.GLASS, base, alpha = s.bgAlpha) { content() }
         MusicBackground.SMOKED -> GlassCard(WidgetLook.SMOKED, base, alpha = s.bgAlpha) { content() }
     }
 }
 
 @Composable
-private fun SourceSwitch(s: MusicSettings, np: NowPlaying?, onToggle: () -> Unit) {
-    val yt = when (s.source) {
-        MusicSource.YT_MUSIC -> true
-        MusicSource.SPOTIFY -> false
-        MusicSource.ANY -> np?.packageName == MusicSource.YT_MUSIC.packageName
-    }
-    Row(Modifier.height(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.2f)).clickable(onClick = onToggle).padding(2.dp)) {
-        listOf(false to "Spotify", true to "YT Music").forEach { (isYt, label) ->
-            val on = yt == isYt
-            Box(
-                Modifier.fillMaxHeight().clip(CircleShape).background(if (on) White.copy(alpha = 0.95f) else Color.Transparent).padding(horizontal = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(label, color = if (on) Color(0xFF121212) else White, fontSize = 11.sp, fontWeight = FontWeight.Medium) }
-        }
-    }
-}
-
-@Composable
-private fun Ctl(label: String, fg: Color, enabled: Boolean, onClick: () -> Unit) {
+private fun Ctl(label: String, color: Color, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(36.dp).clip(CircleShape).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+        Modifier.size(44.dp).clip(CircleShape).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = fg.copy(alpha = if (enabled) 1f else 0.4f), fontSize = 18.sp) }
+    ) { Text(label, color = color.copy(alpha = if (enabled) 1f else 0.45f), fontSize = 24.sp) }
 }
 
 @Composable
 private fun ArtBox(art: Bitmap?, fg: Color, sizeDp: Int) {
     Box(
-        Modifier.size(sizeDp.dp).clip(RoundedCornerShape(14.dp)).background(fg.copy(alpha = 0.15f)),
+        Modifier.size(sizeDp.dp).clip(RoundedCornerShape(16.dp)).background(fg.copy(alpha = 0.15f)),
         contentAlignment = Alignment.Center,
     ) {
         if (art != null) Image(art.asImageBitmap(), "Album art", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

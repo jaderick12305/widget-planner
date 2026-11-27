@@ -27,25 +27,25 @@ enum class MusicSource(val label: String, val packageName: String?) {
 }
 
 /** How the music card is painted. ART = colour taken from the album art (Spotify-style). */
-enum class MusicBackground(val label: String) { ART("From album art"), GLASS("Glass"), SMOKED("Smoked glass"), SOLID("Solid colour") }
+enum class MusicBackground(val label: String) { ART("Tinted from album art"), GLASS("Glass"), SMOKED("Smoked glass"), SOLID("Solid colour") }
 
 data class MusicSettings(
     val source: MusicSource = MusicSource.SPOTIFY,
     val background: MusicBackground = MusicBackground.ART,
-    val bgColor: Int = 0xFF1E3264.toInt(),
-    val bgAlpha: Float = 1f,
+    val bgColor: Int = 0xFF5470A8.toInt(),
+    val bgAlpha: Float = 0.94f,
     val textColor: Int = 0xFFFFFFFF.toInt(),
-    val buttonColor: Int = 0xFFFFFFFF.toInt(),
+    val buttonColor: Int = 0xFFE9EAF0.toInt(),
     val showArt: Boolean = true,
     val showPrev: Boolean = true,
     val showPlay: Boolean = true,
     val showNext: Boolean = true,
-    val showOpen: Boolean = true,
+    val showSwitch: Boolean = true,
 ) {
     fun toJson(): String = JSONObject()
         .put("source", source.name).put("bgMode", background.name).put("bg", bgColor).put("alpha", bgAlpha.toDouble())
         .put("text", textColor).put("btn", buttonColor).put("art", showArt)
-        .put("prev", showPrev).put("play", showPlay).put("next", showNext).put("open", showOpen)
+        .put("prev", showPrev).put("play", showPlay).put("next", showNext).put("open", showSwitch)
         .toString()
 
     companion object {
@@ -57,15 +57,15 @@ data class MusicSettings(
                 MusicSettings(
                     source = runCatching { MusicSource.valueOf(o.optString("source")) }.getOrDefault(MusicSource.SPOTIFY),
                     background = runCatching { MusicBackground.valueOf(o.optString("bgMode")) }.getOrDefault(MusicBackground.ART),
-                    bgColor = o.optInt("bg", 0xFF1E3264.toInt()),
-                    bgAlpha = o.optDouble("alpha", 1.0).toFloat(),
+                    bgColor = o.optInt("bg", 0xFF5470A8.toInt()),
+                    bgAlpha = o.optDouble("alpha", 0.94).toFloat(),
                     textColor = o.optInt("text", 0xFFFFFFFF.toInt()),
-                    buttonColor = o.optInt("btn", 0xFFFFFFFF.toInt()),
+                    buttonColor = o.optInt("btn", 0xFFE9EAF0.toInt()),
                     showArt = o.optBoolean("art", true),
                     showPrev = o.optBoolean("prev", true),
                     showPlay = o.optBoolean("play", true),
                     showNext = o.optBoolean("next", true),
-                    showOpen = o.optBoolean("open", true),
+                    showSwitch = o.optBoolean("open", true),
                 )
             } ?: MusicSettings()
         } catch (e: Exception) {
@@ -183,6 +183,13 @@ object MusicControl {
             ACTION_PLAY_PAUSE -> if (c.playbackState?.state == PlaybackState.STATE_PLAYING) t.pause() else t.play()
         }
         return true
+    }
+
+    /** Package whose icon the widget's switch shows. */
+    fun sourcePackage(s: MusicSettings, np: NowPlaying?): String = when (s.source) {
+        MusicSource.SPOTIFY -> MusicSource.SPOTIFY.packageName!!
+        MusicSource.YT_MUSIC -> MusicSource.YT_MUSIC.packageName!!
+        MusicSource.ANY -> np?.packageName ?: MusicSource.SPOTIFY.packageName!!
     }
 
     /** Widget switch: flips between Spotify and YouTube Music. */

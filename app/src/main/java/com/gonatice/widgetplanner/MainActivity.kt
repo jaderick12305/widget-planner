@@ -34,10 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Opening the app is when Android lets us read the location without
         // "Allow all the time", so refresh weather here if it's getting old.
-        val s = WeatherRepository.settings(this)
-        if ((s.useDeviceLocation && WeatherRepository.hasLocationPermission(this)) || s.city != null) {
-            lifecycleScope.launch { WeatherRepository.refreshIfStale(this@MainActivity) }
-        }
+        lifecycleScope.launch { WeatherRepository.refreshIfStale(this@MainActivity) }
         MusicControl.refresh(this)
     }
 

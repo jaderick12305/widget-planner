@@ -4,12 +4,15 @@ Standalone Android app (Kotlin + Jetpack Compose) with an in-app dashboard, a 24
 
 | Widget | What it does |
 |---|---|
-| Clock | Resizable. Font, weight, size, text/background colour, opacity, 12/24 h, date. Each clock keeps its own settings. |
-| Today's plan | The rest of today's events. Tap it to open the planner. |
-| Music | Spotify / YouTube Music / any active player: song, artist, art, prev/play/next, open-app button. |
-| Gmail shortcuts | Open Inbox and Compose Email (Gmail first, then fallbacks). No sign-in in this app. |
-| Weather | City, temperature, conditions, high/low. °C by default. Shows cached data with its update time when offline. |
-| Google + Claude search | A search box that sends the query to Google or claude.ai. Left empty, it opens the Google or Claude app. |
+| Clock | Lock-screen style: big see-through digits on the wallpaper (or a glass card). Font, weight, size, colour, 12/24 h, date. Each clock keeps its own settings. |
+| Today's plan | Calendar-style card with the rest of today's events. |
+| Up next | NOW / UP NEXT with time left or a countdown, then a table of the week ahead. |
+| Music | Card tinted from the album art, big controls, and the real Spotify / YT Music icon top-right as the switch. |
+| Weather | Follows your location (pin), sky colours, vector icons; square, wide (4-day) and tall (5-day) layouts. |
+| Search | Frosted bar with real Google and Claude app icons and a switch between them. |
+
+Planner → **Import schedule** reads a photo/screenshot or PDF of your schedule (on-device text recognition),
+a calendar file (.ics) or CSV, lets you review and edit, then adds the classes as weekly events.
 
 ## Build
 
@@ -45,6 +48,7 @@ Requirements: Android Studio (Ladybug 2024.2 or newer) with Android SDK 35, JDK 
 - **Weather refresh:** `updatePeriodMillis=0`. WorkManager runs an hourly job that needs a network connection, which is the documented approach. Battery optimisation can delay it.
 - **Configuration:** the clock declares a configure activity with `widgetFeatures="reconfigurable"`. The activity sets `RESULT_CANCELED` first, saves the settings, updates the widget itself, then returns `RESULT_OK` with the widget ID.
 - **Pinning:** the app checks `isRequestPinAppWidgetSupported()`, then calls `requestPinAppWidget()` with a mutable success-callback `PendingIntent`, so the launcher can add the widget ID. If pinning is unsupported, the app shows widget-picker instructions instead.
+- **Weather location:** asks for approximate location on first launch. Without it, the city is estimated from your network (ipwho.is), or you can pick one.
 - **Music:** `MediaSessionManager.getActiveSessions()` needs an enabled `NotificationListenerService`, so the app asks you to grant Notification access and explains why on screen. Without it, the widget still opens the selected music app.
 
 ## Behaviour that depends on the launcher (test on the Y700)

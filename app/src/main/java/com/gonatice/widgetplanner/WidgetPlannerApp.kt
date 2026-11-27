@@ -9,9 +9,7 @@ class WidgetPlannerApp : Application() {
         super.onCreate()
         PlannerRepository.get(this)
         WeatherRepository.init(this)
-        val s = WeatherRepository.settings(this)
-        if (s.city != null || (s.useDeviceLocation && WeatherRepository.hasLocationPermission(this))) {
-            WeatherRepository.schedule(this)
-        }
+        // Weather works without permission too (approximate location from the network).
+        WeatherRepository.schedule(this)
     }
 }

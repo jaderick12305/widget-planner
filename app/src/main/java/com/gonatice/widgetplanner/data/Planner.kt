@@ -195,10 +195,17 @@ class PlannerRepository private constructor(private val context: Context) {
 
     private fun onChanged() {
         com.gonatice.widgetplanner.widget.PlannerWidgetProvider.updateAll(context)
+        com.gonatice.widgetplanner.widget.UpNextWidgetProvider.updateAll(context)
     }
 
     fun upsert(event: PlannerEvent) {
         _events.value = _events.value.filterNot { it.id == event.id } + event
+        persist()
+    }
+
+    /** Adds many events at once (schedule import) with a single save. */
+    fun addAll(events: List<PlannerEvent>) {
+        _events.value = _events.value + events
         persist()
     }
 

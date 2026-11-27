@@ -181,10 +181,6 @@ fun QuickActions() {
     val context = LocalContext.current
     SectionCard("Quick actions") {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = { Launch.gmailInbox(context) }) {
-                Icon(Icons.Filled.Email, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Inbox")
-            }
-            FilledTonalButton(onClick = { Launch.gmailCompose(context) }) { Text("Compose email") }
             FilledTonalButton(onClick = { Launch.google(context, "") }) {
                 Icon(Icons.Filled.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Google")
             }

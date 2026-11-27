@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Up next": what's on now, what's next, then a table of upcoming events (time | event | day). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/un_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/un_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/glass_bg" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/un_header" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif-medium" android:letterSpacing="0.06" android:maxLines="1" android:text="UP NEXT" android:textColor="#FFFF453A" android:textSize="12sp" />
+            <TextView android:id="@+id/un_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Hero: the current or next event -->
+        <LinearLayout android:id="@+id/un_hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:id="@+id/un_hero_dot" android:layout_width="5dp" android:layout_height="40dp" android:layout_marginEnd="10dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/un_hero_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="18sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+                <TextView android:id="@+id/un_hero_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#CCFFFFFF" android:textSize="13sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            </LinearLayout>
+            <TextView android:id="@+id/un_hero_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="@drawable/chip_on" android:fontFamily="sans-serif-medium" android:maxLines="1" android:paddingStart="10dp" android:paddingTop="3dp" android:paddingEnd="10dp" android:paddingBottom="3dp" android:textColor="#FF1F1F1F" android:textSize="11sp" />
+        </LinearLayout>
+
+        <View android:id="@+id/un_divider" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="2dp" android:background="#33FFFFFF" />
+        <TextView android:id="@+id/un_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Nothing coming up this week" android:textColor="#CCFFFFFF" android:textSize="13sp" android:visibility="gone" />
+        
+        <LinearLayout android:id="@+id/un_row_0" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_0" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_0" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/un_row_1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_1" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_1" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/un_row_2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_2" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_2" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/un_row_3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_3" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_3" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/un_row_4" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_4" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_4" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/un_row_5" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_5" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_5" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/un_row_6" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_6" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_6" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/un_row_7" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+            <TextView android:id="@+id/un_time_7" android:layout_width="64dp" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#E6FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <ImageView android:id="@+id/un_dot_7" android:layout_width="4dp" android:layout_height="22dp" android:layout_marginEnd="8dp" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/event_dot" />
+            <TextView android:id="@+id/un_title_7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:textColor="#FFFFFFFF" android:textSize="14sp" android:shadowColor="#26000000" android:shadowDy="1" android:shadowRadius="3" />
+            <TextView android:id="@+id/un_day_7" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:maxLines="1" android:textColor="#B3FFFFFF" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

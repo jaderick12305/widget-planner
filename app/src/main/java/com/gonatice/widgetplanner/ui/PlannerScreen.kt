@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -75,7 +76,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun PlannerScreen(vm: PlannerViewModel, compact: Boolean) {
+fun PlannerScreen(vm: PlannerViewModel, compact: Boolean, onImport: () -> Unit = {}) {
     val events by vm.repo.events.collectAsStateWithLifecycle()
     val dayColors by vm.repo.dayColors.collectAsStateWithLifecycle()
     val use24h by vm.repo.use24h.collectAsStateWithLifecycle()
@@ -88,35 +89,18 @@ fun PlannerScreen(vm: PlannerViewModel, compact: Boolean) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SingleChoiceSegmentedButtonRow {
-                    SegmentedButton(
-                        selected = mode == PlannerMode.DAY,
-                        onClick = { vm.mode = PlannerMode.DAY },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2),
-                    ) { Text("Day") }
-                    SegmentedButton(
-                        selected = mode == PlannerMode.WEEK,
-                        onClick = { vm.mode = PlannerMode.WEEK },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2),
-                    ) { Text("Week") }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.step(mode, false) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, if (mode == PlannerMode.DAY) "Previous day" else "Previous week")
-                    }
-                    Text(rangeLabel(days), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { vm.step(mode, true) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, if (mode == PlannerMode.DAY) "Next day" else "Next week")
-                    }
-                }
-                OutlinedButton(onClick = { vm.goToNow() }) { Text("Jump to Now") }
-                TextButton(onClick = { vm.showDayColors = true }) { Text("Day colours") }
-            }
+            PlannerToolbar(
+                compact = compact,
+                mode = mode,
+                label = rangeLabel(days),
+                onMode = { vm.mode = it },
+                onPrev = { vm.step(mode, false) },
+                onNext = { vm.step(mode, true) },
+                onNow = { vm.goToNow() },
+                onImport = onImport,
+                onSettings = { vm.showDayColors = true },
+            )
+            androidx.compose.material3.HorizontalDivider()
 
             Timeline(
                 days = days,
@@ -160,6 +144,75 @@ fun PlannerScreen(vm: PlannerViewModel, compact: Boolean) {
             onUse24h = { vm.repo.setUse24h(it) },
             onDismiss = { vm.showDayColors = false },
         )
+    }
+}
+
+/**
+ * Phones: two tidy rows (view switch + actions, then ‹ date range ›).
+ * Tablets: one row (‹ range ›  ·  Day/Week  ·  Now  ·  Import  ·  settings).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlannerToolbar(
+    compact: Boolean,
+    mode: PlannerMode,
+    label: String,
+    onMode: (PlannerMode) -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onNow: () -> Unit,
+    onImport: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    val modeSwitch: @Composable () -> Unit = {
+        SingleChoiceSegmentedButtonRow {
+            SegmentedButton(selected = mode == PlannerMode.DAY, onClick = { onMode(PlannerMode.DAY) }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Day") }
+            SegmentedButton(selected = mode == PlannerMode.WEEK, onClick = { onMode(PlannerMode.WEEK) }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Week") }
+        }
+    }
+    val nav: @Composable (Modifier) -> Unit = { mod ->
+        Row(mod, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onPrev) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, if (mode == PlannerMode.DAY) "Previous day" else "Previous week")
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = if (compact) Modifier.weight(1f) else Modifier,
+            )
+            IconButton(onClick = onNext) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, if (mode == PlannerMode.DAY) "Next day" else "Next week")
+            }
+        }
+    }
+    if (compact) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                modeSwitch()
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                TextButton(onClick = onNow) { Text("Now") }
+                TextButton(onClick = onImport) { Text("Import") }
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Planner settings and day colours") }
+            }
+            nav(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            nav(Modifier)
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            modeSwitch()
+            OutlinedButton(onClick = onNow) { Text("Jump to Now") }
+            androidx.compose.material3.FilledTonalButton(onClick = onImport) { Text("Import schedule") }
+            IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Planner settings and day colours") }
+        }
     }
 }
 

@@ -12,6 +12,8 @@ import com.gonatice.widgetplanner.R
  * so glass is drawn with translucent gradients, a highlight and a hairline edge.)
  */
 enum class WidgetLook(val label: String) {
+    /** Just the content on the wallpaper (lock-screen style clock). */
+    CLEAR("No background"),
     GLASS("Glass"),
     SMOKED("Smoked glass"),
     SOLID("Solid colour"),
@@ -22,8 +24,12 @@ enum class WidgetLook(val label: String) {
 
         fun of(name: String?): WidgetLook = values().firstOrNull { it.name == name } ?: GLASS
 
-        /** App-wide look for planner, Gmail, search and weather (each can override). */
-        fun global(context: Context): WidgetLook = of(Prefs.get(context).getString(KEY, null))
+        /** Looks offered for card-style widgets (a card always needs some background). */
+        val cardLooks: List<WidgetLook> get() = listOf(GLASS, SMOKED, SOLID)
+
+        /** App-wide look for planner, Up next, search and weather (each can override). */
+        fun global(context: Context): WidgetLook =
+            of(Prefs.get(context).getString(KEY, null)).let { if (it == CLEAR) GLASS else it }
 
         fun setGlobal(context: Context, look: WidgetLook) {
             Prefs.get(context).edit().putString(KEY, look.name).apply()
@@ -38,6 +44,10 @@ object LookPainter {
      */
     fun card(views: RemoteViews, bgId: Int, look: WidgetLook, solidColor: Int, alpha: Float) {
         when (look) {
+            WidgetLook.CLEAR -> {
+                views.setViewVisibility(bgId, android.view.View.GONE)
+                return
+            }
             WidgetLook.GLASS -> views.setImageViewResource(bgId, R.drawable.glass_bg)
             WidgetLook.SMOKED -> views.setImageViewResource(bgId, R.drawable.glass_smoked)
             WidgetLook.SOLID -> {
@@ -51,7 +61,7 @@ object LookPainter {
 
     fun pill(views: RemoteViews, bgId: Int, look: WidgetLook, solidColor: Int) {
         when (look) {
-            WidgetLook.GLASS -> views.setImageViewResource(bgId, R.drawable.pill_glass)
+            WidgetLook.CLEAR, WidgetLook.GLASS -> views.setImageViewResource(bgId, R.drawable.pill_glass)
             WidgetLook.SMOKED -> views.setImageViewResource(bgId, R.drawable.pill_smoked)
             WidgetLook.SOLID -> {
                 views.setImageViewResource(bgId, R.drawable.pill_solid)
@@ -62,6 +72,19 @@ object LookPainter {
 }
 
 object ArtColors {
+    /**
+     * Soft, slightly desaturated card tint from the album art (like the system music widget):
+     * keeps the cover's hue but mutes it so the card sits calmly on the wallpaper.
+     */
+    fun muted(art: Bitmap?, fallback: Int): Int {
+        val base = dominant(art, fallback)
+        val hsv = FloatArray(3)
+        Color.colorToHSV(base, hsv)
+        hsv[1] = hsv[1].coerceIn(0.18f, 0.45f)
+        hsv[2] = hsv[2].coerceIn(0.42f, 0.6f).let { if (art == null) maxOf(it, 0.5f) else it }
+        return Color.HSVToColor(hsv)
+    }
+
     /**
      * A rich, dark-enough background colour from album art (Spotify-widget style).
      * Averages the more saturated pixels, then clamps brightness so white text stays readable.
