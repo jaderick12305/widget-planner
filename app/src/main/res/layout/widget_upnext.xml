@@ -18,7 +18,7 @@
             <TextView android:id="@+id/un_hero_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="@drawable/chip_on" android:fontFamily="sans-serif-medium" android:maxLines="1" android:paddingStart="10dp" android:paddingTop="3dp" android:paddingEnd="10dp" android:paddingBottom="3dp" android:textColor="#FF1F1F1F" android:textSize="11sp" />
         </LinearLayout>
 
-        <View android:id="@+id/un_divider" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="2dp" android:background="#33FFFFFF" />
+        <FrameLayout android:id="@+id/un_divider" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="2dp" android:background="#33FFFFFF" />
         <TextView android:id="@+id/un_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Nothing coming up this week" android:textColor="#CCFFFFFF" android:textSize="13sp" android:visibility="gone" />
         
         <LinearLayout android:id="@+id/un_row_0" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">

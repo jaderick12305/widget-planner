@@ -11,6 +11,7 @@ import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import com.gonatice.widgetplanner.R
+import com.gonatice.widgetplanner.Launch
 import com.gonatice.widgetplanner.SearchActivity
 import com.gonatice.widgetplanner.ShortcutActivity
 import com.gonatice.widgetplanner.data.AppIcons
@@ -67,11 +68,14 @@ class SearchWidgetProvider : AppWidgetProvider() {
             manager.updateAppWidget(id, views)
         }
 
+        /**
+         * Tapping the bar goes straight to the app (no in-between screen):
+         * Google → the Google app's search box, else Google in the browser;
+         * Claude → the Claude app, else claude.ai in the browser.
+         */
         private fun openSearch(context: Context, id: Int, target: String): PendingIntent {
-            val intent = Intent(context, SearchActivity::class.java)
-                .setAction("search_${target}_$id")
-                .putExtra(SearchActivity.EXTRA_TARGET, target)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            val intent = (if (target == SearchActivity.TARGET_CLAUDE) Launch.claudeIntent(context) else Launch.googleIntent(context))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return PendingIntent.getActivity(context, 5000 + id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 

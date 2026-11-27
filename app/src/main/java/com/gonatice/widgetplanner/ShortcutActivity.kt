@@ -63,10 +63,21 @@ object Launch {
         if (!ok) toast(context, "Couldn't open the app")
     }
 
+    /** Opens straight into Google search: the Google app's search box, else google.com. */
+    fun googleIntent(context: Context): Intent {
+        val search = Intent("android.search.action.GLOBAL_SEARCH").setPackage(GOOGLE_APP)
+        if (search.resolveActivity(context.packageManager) != null) return search
+        launchIntent(context, GOOGLE_APP)?.let { return it }
+        return Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/"))
+    }
+
+    /** Opens the Claude app, else claude.ai in the browser. */
+    fun claudeIntent(context: Context): Intent =
+        launchIntent(context, CLAUDE_APP) ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai/new"))
+
     fun google(context: Context, query: String) {
         val ok = if (query.isBlank()) {
-            launchIntent(context, GOOGLE_APP)?.let { tryStart(context, it) } == true ||
-                web(context, "https://www.google.com/")
+            tryStart(context, googleIntent(context)) || web(context, "https://www.google.com/")
         } else {
             val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
             tryStart(context, Intent(search).setPackage(GOOGLE_APP)) ||
@@ -82,8 +93,7 @@ object Launch {
      */
     fun claude(context: Context, query: String) {
         val ok = if (query.isBlank()) {
-            launchIntent(context, CLAUDE_APP)?.let { tryStart(context, it) } == true ||
-                web(context, "https://claude.ai/new")
+            tryStart(context, claudeIntent(context)) || web(context, "https://claude.ai/new")
         } else {
             web(context, "https://claude.ai/new?q=" + Uri.encode(query))
         }

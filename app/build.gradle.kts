@@ -12,8 +12,8 @@ android {
         applicationId = "com.gonatice.widgetplanner"
         minSdk = 26          // Android 8.0: needed for in-app widget pinning
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
     }
 
     // Fixed debug key (debug-only, not secret) so every GitHub build is signed the same way

@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Frosted search pill. Left: icon of the selected engine. Right: Google / Claude switch
      showing the real app icons; tap it to flip. Tap the bar to search. -->
+<!-- Outer frame fills the widget cell; the pill itself keeps a normal search-bar height
+     and stays vertically centred, so it never stretches tall. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/search_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+<FrameLayout
+    android:id="@+id/search_pill"
+    android:layout_width="match_parent"
+    android:layout_height="52dp"
+    android:layout_gravity="center_vertical">
 
     <ImageView
         android:id="@+id/search_bg"
@@ -77,4 +84,5 @@
                 android:src="@drawable/ic_spark" />
         </LinearLayout>
     </LinearLayout>
+</FrameLayout>
 </FrameLayout>
